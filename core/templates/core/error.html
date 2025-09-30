@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        {{ error_title|default:"Error" }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ error_message|default:"An error occurred." }}</p>
+                    
+                    {% if error_details %}
+                    <details class="mt-3">
+                        <summary class="text-muted">Technical Details</summary>
+                        <pre class="mt-2 p-2 bg-light border rounded"><code>{{ error_details }}</code></pre>
+                    </details>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <a href="{% url 'dashboard' %}" class="btn btn-primary">
+                            <i class="fas fa-home me-2"></i>Go to Dashboard
+                        </a>
+                        <button onclick="history.back()" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Go Back
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

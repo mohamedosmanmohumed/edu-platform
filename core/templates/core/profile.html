@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header text-center">
+                    <h4>My Profile</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                                    {{ form.first_name }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                                    {{ form.last_name }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.phone_number.id_for_label }}" class="form-label">Phone Number</label>
+                            {{ form.phone_number }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.gmail.id_for_label }}" class="form-label">Gmail (Reply-To)</label>
+                            {{ form.gmail }}
+                            {% if form.gmail.help_text %}
+                                <div class="form-text">{{ form.gmail.help_text }}</div>
+                            {% endif %}
+                            {% if form.gmail.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.gmail.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.app_password.id_for_label }}" class="form-label">Gmail App Password</label>
+                            {{ form.app_password }}
+                            {% if form.app_password.help_text %}
+                                <div class="form-text">{{ form.app_password.help_text }}</div>
+                            {% endif %}
+                            {% if form.app_password.errors %}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.app_password.errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.address.id_for_label }}" class="form-label">Address</label>
+                            {{ form.address }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.profile_photo.id_for_label }}" class="form-label">Profile Photo</label>
+                            {{ form.profile_photo }}
+                            {% if user.profile.profile_photo %}
+                                <div class="mt-2">
+                                    <img src="{{ user.profile.profile_photo.url }}" alt="Profile Photo" class="img-thumbnail" style="max-width: 150px;">
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Update Profile</button>
+                            <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

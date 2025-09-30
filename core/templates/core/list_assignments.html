@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Assignments</h1>
+            <p class="page-subtitle fade-in-up">Manage and view all assignments</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <!-- Header with Create Button -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 style="color: #333;">
+                <i class="fas fa-tasks me-2" style="color: #667eea;"></i>
+                My Assignments
+            </h4>
+            <a href="{% url 'create_assignment' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create Assignment
+            </a>
+        </div>
+
+        <!-- Filter Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label for="university" class="form-label">
+                                <i class="fas fa-university me-2"></i>University
+                            </label>
+                            <select name="university" id="university" class="form-select">
+                                <option value="">All Universities</option>
+                                {% for uni in universities %}
+                                    <option value="{{ uni.id }}"{% if selected_university == uni.id|stringformat:'s' %} selected{% endif %}>{{ uni.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="course" class="form-label">
+                                <i class="fas fa-book me-2"></i>Course
+                            </label>
+                            <select name="course" id="course" class="form-select">
+                                <option value="">All Courses</option>
+                                {% for c in courses %}
+                                    <option value="{{ c.id }}"{% if selected_course == c.id|stringformat:'s' %} selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-filter me-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Assignments Table -->
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-file-alt me-2"></i>Name</th>
+                        <th><i class="fas fa-info-circle me-2"></i>Description</th>
+                        <th><i class="fas fa-book me-2"></i>Course</th>
+                        <th><i class="fas fa-university me-2"></i>University</th>
+                        <th><i class="fas fa-calendar me-2"></i>Submission Date</th>
+                        <th><i class="fas fa-star me-2"></i>Total Marks</th>
+                        <th><i class="fas fa-calendar-alt me-2"></i>Academic Year</th>
+                        <th><i class="fas fa-cogs me-2"></i>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assignment in assignments %}
+                    <tr>
+                        <td><strong>{{ assignment.name }}</strong></td>
+                        <td>{{ assignment.description|truncatewords:15 }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ assignment.course.name }}</span>
+                        </td>
+                        <td>{{ assignment.course.university.name }}</td>
+                        <td>{{ assignment.submission_date }}</td>
+                        <td>
+                            <span class="badge bg-warning">{{ assignment.total_marks }} marks</span>
+                        </td>
+                        <td>{{ assignment.academic_year }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'assignment_scores_list' assignment.id %}" class="btn btn-sm btn-info" title="View Scores">
+                                    <i class="fas fa-chart-bar"></i>
+                                </a>
+                                <a href="{% url 'edit_assignment' assignment.id %}" class="btn btn-sm btn-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'delete_assignment' assignment.id %}" class="btn btn-sm btn-danger" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                            <p class="text-muted mb-0">No assignments found.</p>
+                            <small class="text-muted">Create your first assignment to get started</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const universitySelect = document.getElementById('university');
+        const courseSelect = document.getElementById('course');
+        
+        universitySelect.addEventListener('change', function() {
+            const universityId = this.value;
+            fetch(`/ajax/get-courses/?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '<option value="">All Courses</option>';
+                    data.courses.forEach(function(course) {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        });
+    });
+</script>
+{% endblock %} 

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0">User Tracking: {{ tracked_user.username }}</h4>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Username</dt>
+                        <dd class="col-sm-8">{{ tracked_user.username }}</dd>
+
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">{{ tracked_user.email }}</dd>
+
+                        <dt class="col-sm-4">First Name</dt>
+                        <dd class="col-sm-8">{{ tracked_user.profile.first_name }}</dd>
+
+                        <dt class="col-sm-4">Last Name</dt>
+                        <dd class="col-sm-8">{{ tracked_user.profile.last_name }}</dd>
+
+                        <dt class="col-sm-4">Registered</dt>
+                        <dd class="col-sm-8">{{ tracked_user.date_joined }}</dd>
+
+                        <dt class="col-sm-4">Last Login</dt>
+                        <dd class="col-sm-8">{{ tracked_user.last_login }}</dd>
+
+                        <dt class="col-sm-4">Status</dt>
+                        <dd class="col-sm-8">
+                            {% if tracked_user.profile.terminated %}
+                                <span class="badge bg-danger">Terminated</span>
+                            {% else %}
+                                <span class="badge bg-success">Active</span>
+                            {% endif %}
+                        </dd>
+
+                        <dt class="col-sm-4">Phone Number</dt>
+                        <dd class="col-sm-8">{{ tracked_user.profile.phone_number }}</dd>
+
+                        <dt class="col-sm-4">Address</dt>
+                        <dd class="col-sm-8">{{ tracked_user.profile.address }}</dd>
+
+                        <dt class="col-sm-4">Profile Photo</dt>
+                        <dd class="col-sm-8">
+                            {% if tracked_user.profile.profile_photo %}
+                                <img src="{{ tracked_user.profile.profile_photo.url }}" alt="Profile Photo" class="img-thumbnail" style="max-width: 120px;">
+                            {% else %}
+                                <span class="text-muted">No photo</span>
+                            {% endif %}
+                        </dd>
+                    </dl>
+                    <a href="{% url 'admin_dashboard' %}" class="btn btn-primary">Back to Admin Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

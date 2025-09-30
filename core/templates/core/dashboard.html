@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Welcome to EduPlatform</h1>
+            <p class="page-subtitle fade-in-up">Manage your educational institution with ease and precision</p>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="content-card fade-in-up">
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-university fa-3x" style="color: var(--accent);"></i>
+                        </div>
+                        <h5 class="card-title">Universities</h5>
+                        <p class="card-text">Register and manage universities</p>
+                        <a href="{% url 'register_university' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Register University
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-book fa-3x" style="color: var(--accent);"></i>
+                        </div>
+                        <h5 class="card-title">Courses</h5>
+                        <p class="card-text">Create and manage courses</p>
+                        <a href="{% url 'register_course' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Register Course
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-user-graduate fa-3x" style="color: var(--accent);"></i>
+                        </div>
+                        <h5 class="card-title">Students</h5>
+                        <p class="card-text">Register and manage students</p>
+                        <a href="{% url 'register_student' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Register Student
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-upload fa-3x" style="color: var(--accent);"></i>
+                        </div>
+                        <h5 class="card-title">Bulk Upload</h5>
+                        <p class="card-text">Upload multiple students at once</p>
+                        <a href="{% url 'bulk_upload_students' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-upload me-2"></i>Bulk Upload
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Academic Management -->
+    <div class="content-card fade-in-up">
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-tasks me-2"></i>
+                            Assignment Management
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Create assignments, register scores, and track student performance.</p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'create_assignment' %}" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Create Assignment
+                            </a>
+                            <a href="{% url 'list_assignments' %}" class="btn btn-info">
+                                <i class="fas fa-list me-2"></i>View Assignments
+                            </a>
+                            <a href="{% url 'register_assignment_scores' %}" class="btn btn-warning">
+                                <i class="fas fa-chart-bar me-2"></i>Register Scores
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-alt me-2"></i>
+                            Exam Management
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Create exams, register scores, and track student performance.</p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'create_exam' %}" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Create Exam
+                            </a>
+                            <a href="{% url 'list_exams' %}" class="btn btn-info">
+                                <i class="fas fa-list me-2"></i>View Exams
+                            </a>
+                            <a href="{% url 'register_exam_scores' %}" class="btn btn-warning">
+                                <i class="fas fa-chart-line me-2"></i>Register Scores
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bonus Management -->
+    <div class="content-card fade-in-up">
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-gift me-2"></i>
+                            Bonus Management
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Create bonuses, register per-student bonus points, and manage bonus events.</p>
+                        <div class="d-grid gap-2 d-md-flex">
+                            <a href="{% url 'create_bonus' %}" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Create Bonus
+                            </a>
+                            <a href="{% url 'list_bonuses' %}" class="btn btn-info">
+                                <i class="fas fa-list me-2"></i>View Bonuses
+                            </a>
+                            <a href="{% url 'register_bonus_scores' %}" class="btn btn-warning">
+                                <i class="fas fa-star me-2"></i>Register Bonus Scores
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Reports -->
+    <div class="content-card fade-in-up">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Student Performance Reports
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Generate comprehensive performance reports with filters and Excel export functionality.</p>
+                        <div class="d-grid gap-2 d-md-flex">
+                            <a href="{% url 'generate_student_report' %}" class="btn btn-primary">
+                                <i class="fas fa-chart-line me-2"></i>Generate Report
+                            </a>
+                            <a href="{% url 'generate_student_report' %}?export=excel" class="btn btn-success">
+                                <i class="fas fa-file-excel me-2"></i>Export to Excel
+                            </a>
+                            <a href="{% url 'transcript_lookup' %}" class="btn btn-warning">
+                                <i class="fas fa-file-alt me-2"></i>Transcript Lookup
+                            </a>
+                            <a href="{% url 'review_courses' %}" class="btn btn-info">
+                                <i class="fas fa-chart-pie me-2"></i>Review Courses
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="content-card fade-in-up">
+        <div class="row">
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i class="fas fa-users fa-2x mb-3" style="color: var(--accent);"></i>
+                        <h6 class="card-title">View Students</h6>
+                        <a href="{% url 'list_students' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View All
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i class="fas fa-university fa-2x mb-3" style="color: var(--accent);"></i>
+                        <h6 class="card-title">View Universities</h6>
+                        <a href="{% url 'list_universities' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View All
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <i class="fas fa-book fa-2x mb-3" style="color: var(--accent);"></i>
+                        <h6 class="card-title">View Courses</h6>
+                        <a href="{% url 'list_courses' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View All
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user.is_superuser %}
+    <!-- Admin Section -->
+    <div class="content-card fade-in-up">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>
+                    Admin Panel
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Access administrative functions and user management.</p>
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-danger">
+                    <i class="fas fa-cog me-2"></i>Admin Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

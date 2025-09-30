@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Message System Demo{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-bell me-2"></i>Message System Demo
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    This page demonstrates the JavaScript message system with toast notifications and alert messages.
+                </p>
+
+                <!-- Message Buttons -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>Toast Notifications</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" onclick="showSuccessToast()">
+                                <i class="fas fa-check me-2"></i>Success Toast
+                            </button>
+                            <button class="btn btn-danger" onclick="showErrorToast()">
+                                <i class="fas fa-times me-2"></i>Error Toast
+                            </button>
+                            <button class="btn btn-warning" onclick="showWarningToast()">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Warning Toast
+                            </button>
+                            <button class="btn btn-info" onclick="showInfoToast()">
+                                <i class="fas fa-info-circle me-2"></i>Info Toast
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Alert Messages</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" onclick="showSuccessAlert()">
+                                <i class="fas fa-check me-2"></i>Success Alert
+                            </button>
+                            <button class="btn btn-danger" onclick="showErrorAlert()">
+                                <i class="fas fa-times me-2"></i>Error Alert
+                            </button>
+                            <button class="btn btn-warning" onclick="showWarningAlert()">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Warning Alert
+                            </button>
+                            <button class="btn btn-info" onclick="showInfoAlert()">
+                                <i class="fas fa-info-circle me-2"></i>Info Alert
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Demo -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6>Progress Bar Demo</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" onclick="showProgressDemo()">
+                                <i class="fas fa-spinner me-2"></i>Show Progress Bar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confirmation Demo -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h6>Confirmation Dialog</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-warning" onclick="showConfirmationDemo()">
+                                <i class="fas fa-question-circle me-2"></i>Show Confirmation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Demo -->
+                <div class="row">
+                    <div class="col-12">
+                        <h6>Form Validation Demo</h6>
+                        <form id="demo-form" data-ajax="true">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="name" class="form-label">Name *</label>
+                                    <input type="text" class="form-control" id="name" name="name" required data-validate="required">
+                                    <div class="invalid-feedback"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="email" class="form-label">Email *</label>
+                                    <input type="email" class="form-control" id="email" name="email" required data-validate="email">
+                                    <div class="invalid-feedback"></div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="phone" class="form-label">Phone</label>
+                                    <input type="tel" class="form-control" id="phone" name="phone" data-validate="phone">
+                                    <div class="invalid-feedback"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="file" class="form-label">File Upload</label>
+                                    <input type="file" class="form-control" id="file" name="file" data-max-size="5242880">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="message" class="form-label">Message</label>
+                                <textarea class="form-control" id="message" name="message" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Form
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Toast notification functions
+function showSuccessToast() {
+    window.messageHandler.showSuccess('This is a success toast notification!');
+}
+
+function showErrorToast() {
+    window.messageHandler.showError('This is an error toast notification!');
+}
+
+function showWarningToast() {
+    window.messageHandler.showWarning('This is a warning toast notification!');
+}
+
+function showInfoToast() {
+    window.messageHandler.showInfo('This is an info toast notification!');
+}
+
+// Alert message functions
+function showSuccessAlert() {
+    window.messageHandler.showSuccess('This is a success alert message!', false);
+}
+
+function showErrorAlert() {
+    window.messageHandler.showError('This is an error alert message!', false);
+}
+
+function showWarningAlert() {
+    window.messageHandler.showWarning('This is a warning alert message!', false);
+}
+
+function showInfoAlert() {
+    window.messageHandler.showInfo('This is an info alert message!', false);
+}
+
+// Progress bar demo
+function showProgressDemo() {
+    const progressElement = window.messageHandler.showProgress('Processing data...');
+    let progress = 0;
+    
+    const interval = setInterval(() => {
+        progress += 10;
+        window.messageHandler.updateProgress(progressElement, progress);
+        
+        if (progress >= 100) {
+            clearInterval(interval);
+            setTimeout(() => {
+                window.messageHandler.showSuccess('Progress completed!');
+            }, 1000);
+        }
+    }, 200);
+}
+
+// Confirmation dialog demo
+function showConfirmationDemo() {
+    window.messageHandler.confirm(
+        'Are you sure you want to perform this action? This cannot be undone.',
+        (confirmed) => {
+            if (confirmed) {
+                window.messageHandler.showSuccess('Action confirmed!');
+            } else {
+                window.messageHandler.showInfo('Action cancelled.');
+            }
+        }
+    );
+}
+
+// Form submission demo
+document.addEventListener('form:success', (e) => {
+    console.log('Form submitted successfully:', e.detail);
+});
+
+document.addEventListener('form:error', (e) => {
+    console.log('Form submission failed:', e.detail);
+});
+
+// Simulate form submission for demo
+document.getElementById('demo-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Simulate AJAX request
+    setTimeout(() => {
+        if (Math.random() > 0.5) {
+            // Simulate success
+            window.messageHandler.showSuccess('Form submitted successfully!');
+        } else {
+            // Simulate error
+            window.messageHandler.showError('Form submission failed. Please try again.');
+        }
+    }, 1000);
+});
+</script>
+{% endblock %} 

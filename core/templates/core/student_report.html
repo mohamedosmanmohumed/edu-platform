@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% block title %}Student Performance Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Student Performance Report</h1>
+            <p class="page-subtitle fade-in-up">Filter and export comprehensive student performance data</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <!-- Header with Export Button -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 style="color: #333;">
+                <i class="fas fa-chart-line me-2" style="color: #667eea;"></i>
+                Performance Analytics
+            </h4>
+            {% if students %}
+            <a href="?{{ request.GET.urlencode }}&export=excel" class="btn btn-success">
+                <i class="fas fa-file-excel me-2"></i>Export to Excel
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Filter Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get" id="filterForm">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-2">
+                            <label for="university" class="form-label">
+                                <i class="fas fa-university me-2"></i>University
+                            </label>
+                            <select name="university" id="university" class="form-select" onchange="this.form.submit()">
+                                <option value="">Select University</option>
+                                {% for university in universities %}
+                                    <option value="{{ university.id }}"{% if selected_university and selected_university.id == university.id %} selected{% endif %}>
+                                        {{ university.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="course" class="form-label">
+                                <i class="fas fa-book me-2"></i>Course
+                            </label>
+                            <select name="course" id="course" class="form-select" onchange="this.form.submit()" {% if not selected_university %}disabled{% endif %}>
+                                <option value="">Select Course</option>
+                                {% for course in courses %}
+                                    <option value="{{ course.id }}"{% if selected_course and selected_course.id == course.id %} selected{% endif %}>
+                                        {{ course.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="class_name" class="form-label">
+                                <i class="fas fa-users me-2"></i>Class
+                            </label>
+                            <select name="class_name" id="class_name" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
+                                <option value="">All Classes</option>
+                                {% for class_name in class_names %}
+                                    <option value="{{ class_name }}"{% if selected_class_name == class_name %} selected{% endif %}>
+                                        {{ class_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="academic_year" class="form-label">
+                                <i class="fas fa-calendar me-2"></i>Academic Year
+                            </label>
+                            <select name="academic_year" id="academic_year" class="form-select" onchange="this.form.submit()" {% if not selected_class_name %}disabled{% endif %}>
+                                <option value="">All Years</option>
+                                {% for year in academic_years %}
+                                    <option value="{{ year }}"{% if selected_academic_year == year %} selected{% endif %}>
+                                        {{ year }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="student_id" class="form-label">
+                                <i class="fas fa-id-card me-2"></i>Student ID
+                            </label>
+                            <input type="text" name="student_id" id="student_id" class="form-control" 
+                                   placeholder="Search ID" value="{{ selected_student_id|default:'' }}" onchange="this.form.submit()">
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'generate_student_report' %}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-times me-2"></i>Clear
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        {% if students %}
+        <div class="alert alert-info mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="alert-heading mb-1">
+                        <i class="fas fa-info-circle me-2"></i>Results Found
+                    </h6>
+                    <p class="mb-0">
+                        Showing <strong>{{ students|length }}</strong> student(s)
+                        {% if selected_university %} from <strong>{{ selected_university.name }}</strong>{% endif %}
+                        {% if selected_course %} • <strong>{{ selected_course.name }}</strong>{% endif %}
+                        {% if selected_class_name %} • Class <strong>{{ selected_class_name }}</strong>{% endif %}
+                        {% if selected_academic_year %} • Year <strong>{{ selected_academic_year }}</strong>{% endif %}
+                    </p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">Generated by: {{ user_name }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-id-card me-2"></i>Student ID</th>
+                        <th><i class="fas fa-user me-2"></i>Full Name</th>
+                        <th><i class="fas fa-university me-2"></i>University</th>
+                        <th><i class="fas fa-book me-2"></i>Course</th>
+                        <th><i class="fas fa-users me-2"></i>Class</th>
+                        <th><i class="fas fa-calendar me-2"></i>Year</th>
+                        <th><i class="fas fa-tasks me-2"></i>Assignments</th>
+                        <th><i class="fas fa-clipboard-check me-2"></i>Mid Exam</th>
+                        <th><i class="fas fa-graduation-cap me-2"></i>Final Exam</th>
+                        <th><i class="fas fa-trophy me-2"></i>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student_data in students %}
+                    <tr>
+                        <td><strong>{{ student_data.student.student_id }}</strong></td>
+                        <td>{{ student_data.student.full_name }}</td>
+                        <td>{{ student_data.student.university.name }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ student_data.student.course.name }}</span>
+                        </td>
+                        <td>{{ student_data.student.class_name|default:"-" }}</td>
+                        <td>{{ student_data.student.academic_year }}</td>
+                        <td>
+                            <div class="performance-cell">
+                                <div class="score">{{ student_data.assignment_total|floatformat:1 }}/{{ student_data.assignment_max|floatformat:1 }}</div>
+                                <div class="percentage">{{ student_data.assignment_percentage|floatformat:1 }}%</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="performance-cell">
+                                <div class="score">{{ student_data.mid_exam_total|floatformat:1 }}/{{ student_data.mid_exam_max|floatformat:1 }}</div>
+                                <div class="percentage">{{ student_data.mid_exam_percentage|floatformat:1 }}%</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="performance-cell">
+                                <div class="score">{{ student_data.final_exam_total|floatformat:1 }}/{{ student_data.final_exam_max|floatformat:1 }}</div>
+                                <div class="percentage">{{ student_data.final_exam_percentage|floatformat:1 }}%</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="performance-cell total">
+                                <div class="score"><strong>{{ student_data.grand_total|floatformat:1 }}/{{ student_data.grand_max|floatformat:1 }}</strong></div>
+                                <div class="percentage"><strong>{{ student_data.grand_percentage|floatformat:1 }}%</strong></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="empty-state">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No Students Found</h5>
+                <p class="text-muted">
+                    {% if request.GET %}
+                        No students match your current filter criteria. Try adjusting your filters.
+                    {% else %}
+                        Start by selecting filters above to view student performance data.
+                    {% endif %}
+                </p>
+                {% if request.GET %}
+                <a href="{% url 'generate_student_report' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-times me-2"></i>Clear Filters
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.performance-cell {
+    text-align: center;
+}
+.performance-cell .score {
+    font-weight: 600;
+    color: #333;
+    font-size: 0.9rem;
+}
+.performance-cell .percentage {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 2px;
+}
+.performance-cell.total .score {
+    color: #28a745;
+}
+.performance-cell.total .percentage {
+    color: #28a745;
+}
+.empty-state {
+    padding: 2rem;
+}
+.alert-heading {
+    margin-bottom: 0.5rem !important;
+}
+</style>
+
+{% endblock %}

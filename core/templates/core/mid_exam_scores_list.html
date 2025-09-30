@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Exam Scores</h1>
+            <p class="page-subtitle fade-in-up">View and manage exam scores for {{ mid_exam.name }}</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <!-- Exam Info -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Exam Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Name:</strong> {{ mid_exam.name }}</p>
+                        <p><strong>Course:</strong> {{ mid_exam.course.name }}</p>
+                        <p><strong>University:</strong> {{ mid_exam.course.university.name }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Exam Date:</strong> {{ mid_exam.exam_date }}</p>
+                        <p><strong>Total Marks:</strong> {{ mid_exam.total_marks }}</p>
+                        <p><strong>Academic Year:</strong> {{ mid_exam.academic_year }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Form -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Scores
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="get">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="class_name" class="form-label">
+                                <i class="fas fa-users me-2"></i>Class Name
+                            </label>
+                            <input type="text" name="class_name" id="class_name" class="form-control" value="{{ class_name }}" placeholder="Filter by class name">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="academic_year" class="form-label">
+                                <i class="fas fa-calendar me-2"></i>Academic Year
+                            </label>
+                            <input type="text" name="academic_year" id="academic_year" class="form-control" value="{{ academic_year }}" placeholder="Filter by academic year">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="student_id" class="form-label">
+                                <i class="fas fa-id-card me-2"></i>Student ID
+                            </label>
+                            <input type="text" name="student_id" id="student_id" class="form-control" value="{{ student_id }}" placeholder="Filter by student ID">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-search me-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Scores Table -->
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-id-card me-2"></i>Student ID</th>
+                        <th><i class="fas fa-user me-2"></i>Student Name</th>
+                        <th><i class="fas fa-star me-2"></i>Score</th>
+                        <th><i class="fas fa-percentage me-2"></i>Percentage</th>
+                        <th><i class="fas fa-grade me-2"></i>Grade</th>
+                        <th><i class="fas fa-calendar me-2"></i>Submitted At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-primary">{{ student.student_id }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ student.full_name }}</strong>
+                        </td>
+                        <td>
+                            {% with submission=scores|get_item:student.student_id %}
+                                {% if submission %}
+                                    <span class="badge bg-success">{{ submission.marks_obtained }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Not submitted</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            {% with submission=scores|get_item:student.student_id %}
+                                {% if submission %}
+                                    {% with percentage=submission.marks_obtained|percentage:mid_exam.total_marks %}
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar" style="width: {{ percentage }}%;" aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                            {{ percentage }}%
+                                        </div>
+                                    </div>
+                                    {% endwith %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            {% with submission=scores|get_item:student.student_id %}
+                                {% if submission %}
+                                    {% with percentage=submission.marks_obtained|percentage:mid_exam.total_marks %}
+                                        {% if percentage >= 90 %}
+                                            <span class="badge bg-success">A</span>
+                                        {% elif percentage >= 80 %}
+                                            <span class="badge bg-info">B</span>
+                                        {% elif percentage >= 70 %}
+                                            <span class="badge bg-warning">C</span>
+                                        {% elif percentage >= 60 %}
+                                            <span class="badge bg-secondary">D</span>
+                                        {% elif percentage >= 50 %}
+                                            <span class="badge bg-warning">E</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">F</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            {% with submission=scores|get_item:student.student_id %}
+                                {% if submission %}
+                                    {{ submission.submission_date|date:"M d, Y H:i" }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3 d-block"></i>
+                            <p class="text-muted mb-0">No students found for this exam.</p>
+                            <small class="text-muted">Register students first to see their scores</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Stats -->
+        {% if students %}
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">{{ students|length }}</h5>
+                        <p class="card-text">Total Students</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">
+                            {% with submitted_count=scores|length %}
+                            {{ submitted_count }}
+                            {% endwith %}
+                        </h5>
+                        <p class="card-text">Submitted</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">
+                            {% with submitted_count=scores|length %}
+                            {% with total_count=students|length %}
+                            {{ total_count|add:"-"|add:submitted_count }}
+                            {% endwith %}
+                            {% endwith %}
+                        </h5>
+                        <p class="card-text">Not Submitted</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-info">
+                            {% if scores %}
+                                {% with first_submission=scores|get_item:students.0.student_id %}
+                                    {% if first_submission %}
+                                        {{ first_submission.marks_obtained|floatformat:1 }}
+                                    {% else %}
+                                        0.0
+                                    {% endif %}
+                                {% endwith %}
+                            {% else %}
+                                0.0
+                            {% endif %}
+                        </h5>
+                        <p class="card-text">Average Score</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

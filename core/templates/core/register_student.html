@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Register a Student</h4>
+                </div>
+                <div class="card-body">
+                    {% if messages %}
+                    <div class="mb-3">
+                        {% for message in messages %}
+                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <form method="post" id="student-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ form.student_id.label_tag }}
+                            {{ form.student_id }}
+                            {% if form.student_id.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.student_id.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.full_name.label_tag }}
+                            {{ form.full_name }}
+                            {% if form.full_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.full_name.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.class_name.label_tag }}
+                            {{ form.class_name }}
+                            {% if form.class_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.class_name.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.shift.label_tag }}
+                            {{ form.shift }}
+                            {% if form.shift.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.shift.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.type.label_tag }}
+                            {{ form.type }}
+                            {% if form.type.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.type.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.university.label_tag }}
+                            {{ form.university }}
+                            {% if form.university.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.university.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.course.label_tag }}
+                            {{ form.course }}
+                            {% if form.course.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.course.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.academic_year.label_tag }}
+                            {{ form.academic_year }}
+                            {% if form.academic_year.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.academic_year.errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <button type="submit" class="btn btn-success">Register</button>
+                        <a href="{% url 'list_students' %}" class="btn btn-secondary">View Students</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const universitySelect = document.getElementById('id_university');
+        const courseSelect = document.getElementById('id_course');
+        universitySelect.addEventListener('change', function() {
+            const universityId = this.value;
+            fetch(`{% url 'get_courses_for_university' %}?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '';
+                    data.courses.forEach(function(course) {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        });
+    });
+</script>
+{% endblock %} 

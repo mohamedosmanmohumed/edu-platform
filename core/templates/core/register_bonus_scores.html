@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block content %}
+<div class="container mt-5">
+  <h3>Register Bonus Scores</h3>
+  <form method="get" class="mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label for="university" class="form-label">University</label>
+        <select name="university" id="university" class="form-select" onchange="this.form.submit()">
+          <option value="">Select University</option>
+          {% for uni in universities %}
+            <option value="{{ uni.id }}"{% if selected_university and selected_university == uni.id %} selected{% endif %}>{{ uni.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="course" class="form-label">Course</label>
+        <select name="course" id="course" class="form-select" onchange="this.form.submit()" {% if not selected_university %}disabled{% endif %}>
+          <option value="">Select Course</option>
+          {% for c in courses %}
+            <option value="{{ c.id }}"{% if selected_course and selected_course == c.id %} selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="academic_year" class="form-label">Academic Year</label>
+        <select name="academic_year" id="academic_year" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
+          <option value="">All Years</option>
+          {% for y in available_years %}
+            <option value="{{ y }}"{% if selected_academic_year == y %} selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="class_name" class="form-label">Class Name</label>
+        <select name="class_name" id="class_name" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
+          <option value="">All Classes</option>
+          {% for cn in class_names %}
+            <option value="{{ cn }}"{% if selected_class_name == cn %} selected{% endif %}>{{ cn }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="bonus" class="form-label">Bonus</label>
+        <select name="bonus" id="bonus" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
+          <option value="">Select Bonus</option>
+          {% for b in bonuses %}
+            <option value="{{ b.id }}"{% if selected_bonus and selected_bonus.id == b.id %} selected{% endif %}>{{ b.name }} ({{ b.course.name }}) - {{ b.academic_year }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if selected_bonus %}
+      <div class="col-md-3">
+        <label for="student_id" class="form-label">Student ID</label>
+        <input type="text" name="student_id" id="student_id" class="form-control" value="{{ student_id }}" onchange="this.form.submit()">
+      </div>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if selected_bonus %}
+  <div id="form-messages"></div>
+  <form method="post" id="bonus-scores-form">
+    {% csrf_token %}
+    <div class="card mt-4">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">{{ selected_bonus.name }} ({{ selected_bonus.course.name }}) - max {{ selected_bonus.max_bonus }} points ({{ selected_bonus.get_applies_to_display }}) - {{ selected_bonus.academic_year }}</h5>
+      </div>
+      <div class="card-body">
+        <table class="table table-bordered table-hover">
+          <thead class="table-light">
+            <tr>
+              <th>Student Name</th>
+              <th>Student ID</th>
+              <th>Class Name</th>
+              <th>Points (0 - {{ selected_bonus.max_bonus }})</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr>
+              <td>{{ s.full_name }}</td>
+              <td>{{ s.student_id }}</td>
+              <td>{{ s.class_name }}</td>
+              <td>
+                {% with val=scores|get_item:s.id %}
+                  <div class="input-group">
+                    <input type="number" name="points_{{ s.id }}" class="form-control" min="0" max="{{ selected_bonus.max_bonus }}" step="0.01" value="{% if val %}{{ val }}{% endif %}">
+                    {% if val != '' and val is not None %}
+                      <span class="input-group-text bg-success text-white">Previously Entered</span>
+                    {% endif %}
+                  </div>
+                {% endwith %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center">No students found for this selection.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <button type="submit" class="btn btn-success">Save Scores</button>
+      </div>
+    </div>
+  </form>
+  {% else %}
+    <div class="alert alert-warning">Select a course and a bonus to begin entering scores.</div>
+  {% endif %}
+</div>
+{% endblock %}

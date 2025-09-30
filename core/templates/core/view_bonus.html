@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Bonus Details</h3>
+    <div class="btn-group">
+      <a href="{% url 'edit_bonus' bonus.id %}" class="btn btn-warning btn-sm"><i class="fas fa-edit me-1"></i>Edit</a>
+      <a href="{% url 'delete_bonus' bonus.id %}" class="btn btn-danger btn-sm"><i class="fas fa-trash me-1"></i>Delete</a>
+      <a href="{% url 'list_bonuses' %}" class="btn btn-secondary btn-sm"><i class="fas fa-list me-1"></i>Back to list</a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body">
+      <dl class="row">
+        <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{{ bonus.name }}</dd>
+        <dt class="col-sm-3">Course</dt><dd class="col-sm-9">{{ bonus.course.name }}</dd>
+        <dt class="col-sm-3">University</dt><dd class="col-sm-9">{{ bonus.course.university.name }}</dd>
+        <dt class="col-sm-3">Applies To</dt><dd class="col-sm-9">{{ bonus.get_applies_to_display }}</dd>
+        <dt class="col-sm-3">Max Bonus</dt><dd class="col-sm-9">{{ bonus.max_bonus }}</dd>
+        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ bonus.bonus_date }}</dd>
+        <dt class="col-sm-3">Academic Year</dt><dd class="col-sm-9">{{ bonus.academic_year }}</dd>
+        <dt class="col-sm-3">Description</dt><dd class="col-sm-9">{{ bonus.description|default:'-' }}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

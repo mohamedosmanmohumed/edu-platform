@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-3">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h3>My Universities</h3>
+            <a href="{% url 'register_university' %}" class="btn btn-primary">Register New University</a>
+        </div>
+    </div>
+    <div class="row">
+        {% for university in universities %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                {% if university.logo %}
+                <img src="{{ university.logo.url }}" class="card-img-top" alt="{{ university.name }} Logo" style="max-height: 180px; object-fit: contain;">
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ university.name }}</h5>
+                    <p class="card-text"><strong>Address:</strong> {{ university.address }}</p>
+                    <p class="card-text">{{ university.description|truncatewords:20 }}</p>
+                </div>
+                <div class="card-footer text-muted">
+                    Registered by: {{ university.created_by.username }}<br>
+                    On: {{ university.created_at|date:"Y-m-d H:i" }}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">No universities registered yet.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %} 

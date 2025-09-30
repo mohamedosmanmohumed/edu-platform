@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Create Assignment</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="assignment-form">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ form.university.label_tag }}
+                            {{ form.university }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.course.label_tag }}
+                            {{ form.course }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.name.label_tag }}
+                            {{ form.name }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.submission_date.label_tag }}
+                            {{ form.submission_date }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.total_marks.label_tag }}
+                            {{ form.total_marks }}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.academic_year.label_tag }}
+                            {{ form.academic_year }}
+                        </div>
+                        <button type="submit" class="btn btn-success">Create Assignment</button>
+                        <a href="{% url 'list_assignments' %}" class="btn btn-secondary">Assignment List</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const universitySelect = document.getElementById('id_university');
+        const courseSelect = document.getElementById('id_course');
+        universitySelect.addEventListener('change', function() {
+            const universityId = this.value;
+            fetch(`/ajax/get-courses/?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '';
+                    data.courses.forEach(function(course) {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        });
+    });
+</script>
+{% endblock %} 

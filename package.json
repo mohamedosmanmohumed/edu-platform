@@ -1,0 +1,14 @@
+{
+  "name": "edu_platform",
+  "version": "1.0.0",
+  "description": "Education Platform with Tailwind CSS",
+  "scripts": {
+    "build": "tailwindcss -i ./static/src/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.1",
+    "autoprefixer": "^10.4.17",
+    "postcss": "^8.4.35",
+    "postcss-cli": "^10.1.0"
+  }
+}

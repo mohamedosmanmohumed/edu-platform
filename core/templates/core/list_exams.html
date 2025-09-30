@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Exams</h1>
+            <p class="page-subtitle fade-in-up">Manage and view all exams</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <!-- Header with Create Button -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 style="color: #333;">
+                <i class="fas fa-file-alt me-2" style="color: #667eea;"></i>
+                My Exams
+            </h4>
+            <a href="{% url 'create_exam' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Create Exam
+            </a>
+        </div>
+
+        <!-- Filter Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="university" class="form-label">
+                                <i class="fas fa-university me-2"></i>University
+                            </label>
+                            <select name="university" id="university" class="form-select">
+                                <option value="">All Universities</option>
+                                {% for uni in universities %}
+                                    <option value="{{ uni.id }}"{% if selected_university == uni.id|stringformat:'s' %} selected{% endif %}>{{ uni.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="course" class="form-label">
+                                <i class="fas fa-book me-2"></i>Course
+                            </label>
+                            <select name="course" id="course" class="form-select">
+                                <option value="">All Courses</option>
+                                {% for c in courses %}
+                                    <option value="{{ c.id }}"{% if selected_course == c.id|stringformat:'s' %} selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="exam_type" class="form-label">
+                                <i class="fas fa-tasks me-2"></i>Exam Type
+                            </label>
+                            <select name="exam_type" id="exam_type" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="mid"{% if selected_exam_type == 'mid' %} selected{% endif %}>Mid Exam</option>
+                                <option value="final"{% if selected_exam_type == 'final' %} selected{% endif %}>Final Exam</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-filter me-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Exams List -->
+        <div class="card">
+            <div class="card-body">
+                {% if exams %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th><i class="fas fa-tag me-2"></i>Name</th>
+                                    <th><i class="fas fa-tasks me-2"></i>Type</th>
+                                    <th><i class="fas fa-book me-2"></i>Course</th>
+                                    <th><i class="fas fa-university me-2"></i>University</th>
+                                    <th><i class="fas fa-calendar me-2"></i>Date</th>
+                                    <th><i class="fas fa-star me-2"></i>Total Marks</th>
+                                    <th><i class="fas fa-calendar-alt me-2"></i>Academic Year</th>
+                                    <th><i class="fas fa-cogs me-2"></i>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for exam in exams %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ exam.name }}</strong>
+                                        {% if exam.description %}
+                                            <br><small class="text-muted">{{ exam.description|truncatechars:50 }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if exam.exam_type == 'mid' %}bg-primary{% else %}bg-success{% endif %}">
+                                            {{ exam.get_exam_type_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ exam.course.name }}</td>
+                                    <td>{{ exam.course.university.name }}</td>
+                                    <td>{{ exam.exam_date }}</td>
+                                    <td>{{ exam.total_marks }}</td>
+                                    <td>{{ exam.academic_year }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'view_exam' exam.id %}" class="btn btn-sm btn-info" title="View">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'edit_exam' exam.id %}" class="btn btn-sm btn-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url 'register_exam_scores' %}?exam={{ exam.id }}" class="btn btn-sm btn-success" title="Register Scores">
+                                                <i class="fas fa-plus"></i>
+                                            </a>
+                                            <a href="{% url 'exam_scores_list' exam.id %}" class="btn btn-sm btn-secondary" title="View Scores">
+                                                <i class="fas fa-list"></i>
+                                            </a>
+                                            <a href="{% url 'delete_exam' exam.id %}" class="btn btn-sm btn-danger" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No exams found</h5>
+                        <p class="text-muted">Create your first exam to get started.</p>
+                        <a href="{% url 'create_exam' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Create Exam
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const universitySelect = document.getElementById('university');
+    const courseSelect = document.getElementById('course');
+    
+    universitySelect.addEventListener('change', function() {
+        const universityId = this.value;
+        if (universityId) {
+            fetch(`/ajax/get-courses/?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '<option value="">All Courses</option>';
+                    data.courses.forEach(course => {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        } else {
+            courseSelect.innerHTML = '<option value="">All Courses</option>';
+        }
+    });
+});
+</script>
+{% endblock %} 

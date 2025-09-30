@@ -1,0 +1,153 @@
+{% extends 'core/announcements/base.html' %}
+
+{% block announcement_title %}{% if form.instance.pk %}Edit{% else %}Create{% endif %} Announcement{% endblock %}
+
+{% block title %}{{ title|default:'Announcement Form' }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                {{ title|default:'Announcement Form' }}
+            </h1>
+            
+            {% if form.non_field_errors %}
+            <div class="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 p-4 mb-6 rounded">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-red-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-red-800 dark:text-red-200">
+                            There were errors with your submission
+                        </h3>
+                        <div class="mt-2 text-sm text-red-700 dark:text-red-300">
+                            {{ form.non_field_errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <form method="post" class="space-y-6">
+                {% csrf_token %}
+                
+                <div class="space-y-4">
+                    <!-- Title Field -->
+                    <div>
+                        <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            {{ form.title.label }}
+                        </label>
+                        <div class="mt-1">
+                            {{ form.title }}
+                        </div>
+                        {% if form.title.errors %}
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.title.errors.0 }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ form.title.help_text }}</p>
+                    </div>
+                    
+                    <!-- Content Field -->
+                    <div>
+                        <label for="{{ form.content.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            {{ form.content.label }}
+                        </label>
+                        <div class="mt-1">
+                            {{ form.content }}
+                        </div>
+                        {% if form.content.errors %}
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.content.errors.0 }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ form.content.help_text }}</p>
+                    </div>
+                    
+                    <!-- Target Audience Field -->
+                    <fieldset>
+                        <legend class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            {{ form.target_audience.label }}
+                        </legend>
+                        <div class="mt-2 space-y-3">
+                            {% for radio in form.target_audience %}
+                            <div class="flex items-center">
+                                {{ radio.tag }}
+                                <label for="{{ radio.id_for_label }}" class="ml-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    {{ radio.choice_label }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% if form.target_audience.errors %}
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ form.target_audience.errors.0 }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ form.target_audience.help_text }}</p>
+                    </fieldset>
+                    
+                    <!-- Published Field -->
+                    <div class="relative flex items-start">
+                        <div class="flex items-center h-5">
+                            {{ form.is_published }}
+                        </div>
+                        <div class="ml-3 text-sm">
+                            <label for="{{ form.is_published.id_for_label }}" class="font-medium text-gray-700 dark:text-gray-300">
+                                {{ form.is_published.label }}
+                            </label>
+                            <p class="text-gray-500 dark:text-gray-400">
+                                Unpublished announcements are only visible to staff members.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="pt-5">
+                    <div class="flex justify-between">
+                        {% if form.instance.pk %}
+                        <a href="{% url 'delete_announcement' form.instance.pk %}" 
+                           class="inline-flex items-center px-4 py-2 border border-red-300 dark:border-red-700 rounded-md shadow-sm text-sm font-medium text-red-700 dark:text-red-200 bg-white dark:bg-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                            Delete
+                        </a>
+                        {% else %}
+                        <div></div> <!-- Empty div for flex spacing -->
+                        {% endif %}
+                        
+                        <div class="space-x-3">
+                            <a href="{% if form.instance.pk %}{% url 'view_announcement' form.instance.pk %}{% else %}{% url 'list_announcements' %}{% endif %}" 
+                               class="bg-white dark:bg-gray-700 py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent">
+                                Cancel
+                            </a>
+                            <button type="submit" 
+                                    class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-accent hover:bg-accent-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent">
+                                {{ submit_text|default:'Save' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-resize textarea to fit content
+    document.addEventListener('DOMContentLoaded', function() {
+        const textarea = document.getElementById('{{ form.content.id_for_label }}');
+        if (textarea) {
+            function adjustHeight() {
+                textarea.style.height = 'auto';
+                textarea.style.height = (textarea.scrollHeight) + 'px';
+            }
+            
+            textarea.addEventListener('input', adjustHeight);
+            // Initial adjustment
+            adjustHeight();
+        }
+    });
+</script>
+{% endblock %}

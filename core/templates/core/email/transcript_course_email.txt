@@ -1,0 +1,21 @@
+Transcript
+
+Student: {{ student.full_name }} ({{ student.student_id }})
+Course: {{ course.name }}
+University: {{ course.university.name }}
+
+Assignments & Quizzes
+{% if assignment_rows %}
+{% for row in assignment_rows %}- {{ row.name }} | Date: {{ row.date|date:'Y-m-d' }} | Total: {{ row.total }} | Score: {% if row.score != None %}{{ row.score }}{% else %}-{% endif %}
+{% endfor %}
+{% else %}- No assignments found.
+{% endif %}
+
+Exams
+{% if exam_rows %}
+{% for row in exam_rows %}- {{ row.name }} ({{ row.type|title }}) | Date: {{ row.date|date:'Y-m-d' }} | Total: {{ row.total }} | Score: {% if row.score != None %}{{ row.score }}{% else %}-{% endif %}
+{% endfor %}
+{% else %}- No exams found.
+{% endif %}
+
+This email was sent automatically by the Education Platform.

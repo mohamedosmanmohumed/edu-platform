@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Students</h1>
+            <p class="page-subtitle fade-in-up">Manage and view all registered students</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <!-- Header with Create Button -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 style="color: #333;">
+                <i class="fas fa-user-graduate me-2" style="color: #667eea;"></i>
+                Student Directory
+            </h4>
+            <div>
+                <a href="{% url 'register_student' %}" class="btn btn-primary me-2">
+                    <i class="fas fa-user-plus me-2"></i>Add Student
+                </a>
+                <a href="{% url 'bulk_upload_students' %}" class="btn btn-success">
+                    <i class="fas fa-upload me-2"></i>Bulk Upload
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter Form -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="get">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="university" class="form-label">
+                                <i class="fas fa-university me-2"></i>University
+                            </label>
+                            <select name="university" id="university" class="form-select">
+                                <option value="">All Universities</option>
+                                {% for uni in universities %}
+                                    <option value="{{ uni.id }}"{% if selected_university == uni.id|stringformat:'s' %} selected{% endif %}>{{ uni.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="course" class="form-label">
+                                <i class="fas fa-book me-2"></i>Course
+                            </label>
+                            <select name="course" id="course" class="form-select">
+                                <option value="">All Courses</option>
+                                {% for c in courses %}
+                                    <option value="{{ c.id }}"{% if selected_course == c.id|stringformat:'s' %} selected{% endif %}>{{ c.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="academic_year" class="form-label">
+                                <i class="fas fa-calendar-alt me-2"></i>Academic Year
+                            </label>
+                            <select name="academic_year" id="academic_year" class="form-select">
+                                <option value="">All Years</option>
+                                {% for year in academic_years %}
+                                    <option value="{{ year }}"{% if selected_academic_year == year %} selected{% endif %}>{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-filter me-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Students Table -->
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-id-card me-2"></i>Student ID</th>
+                        <th><i class="fas fa-user me-2"></i>Name</th>
+                        <th><i class="fas fa-users me-2"></i>Class</th>
+                        <th><i class="fas fa-clock me-2"></i>Shift</th>
+                        <th><i class="fas fa-book me-2"></i>Course</th>
+                        <th><i class="fas fa-university me-2"></i>University</th>
+                        <th><i class="fas fa-calendar-alt me-2"></i>Academic Year</th>
+                        <th><i class="fas fa-cogs me-2"></i>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-primary">{{ student.student_id }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ student.full_name }}</strong>
+                        </td>
+                        <td>{{ student.class_name|default:"-" }}</td>
+                        <td>{{ student.get_shift_display }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ student.course.name }}</span>
+                        </td>
+                        <td>{{ student.course.university.name }}</td>
+                        <td>{{ student.academic_year }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'edit_student' student.id %}" class="btn btn-sm btn-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'delete_student' student.id %}" class="btn btn-sm btn-danger" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <i class="fas fa-user-graduate fa-3x text-muted mb-3 d-block"></i>
+                            <p class="text-muted mb-0">No students found.</p>
+                            <small class="text-muted">Add your first student to get started</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if students.has_other_pages %}
+        <nav aria-label="Student pagination" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if students.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ students.previous_page_number }}{% if selected_university %}&university={{ selected_university }}{% endif %}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_academic_year %}&academic_year={{ selected_academic_year }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% for num in students.paginator.page_range %}
+                    {% if students.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > students.number|add:'-3' and num < students.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if selected_university %}&university={{ selected_university }}{% endif %}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_academic_year %}&academic_year={{ selected_academic_year }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if students.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ students.next_page_number }}{% if selected_university %}&university={{ selected_university }}{% endif %}{% if selected_course %}&course={{ selected_course }}{% endif %}{% if selected_academic_year %}&academic_year={{ selected_academic_year }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const universitySelect = document.getElementById('university');
+        const courseSelect = document.getElementById('course');
+        
+        universitySelect.addEventListener('change', function() {
+            const universityId = this.value;
+            fetch(`/ajax/get-courses/?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '<option value="">All Courses</option>';
+                    data.courses.forEach(function(course) {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        });
+    });
+</script>
+{% endblock %} 

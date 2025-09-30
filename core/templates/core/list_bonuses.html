@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+  <!-- Page Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <h1 class="page-title fade-in-up">Bonuses</h1>
+      <p class="page-subtitle fade-in-up">Manage and view all bonus events</p>
+    </div>
+  </div>
+
+  <!-- Content Card -->
+  <div class="content-card fade-in-up">
+    <!-- Header with Create Button -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h4 style="color: #333;">
+        <i class="fas fa-gift me-2" style="color: #667eea;"></i>
+        My Bonuses
+      </h4>
+      <a href="{% url 'create_bonus' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Create Bonus
+      </a>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <form method="get">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label for="university" class="form-label">
+                <i class="fas fa-university me-2"></i>University
+              </label>
+              <select name="university" id="university" class="form-select" onchange="this.form.submit()">
+                <option value="">All Universities</option>
+                {% for u in universities %}
+                  <option value="{{ u.id }}"{% if selected_university == u.id %} selected{% endif %}>{{ u.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="course" class="form-label">
+                <i class="fas fa-book me-2"></i>Course
+              </label>
+              <select name="course" id="course" class="form-select" onchange="this.form.submit()" {% if not selected_university %}disabled{% endif %}>
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                  <option value="{{ c.id }}"{% if selected_course == c.id %} selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="academic_year" class="form-label">
+                <i class="fas fa-calendar-alt me-2"></i>Academic Year
+              </label>
+              <select name="academic_year" id="academic_year" class="form-select" onchange="this.form.submit()">
+                <option value="">All Years</option>
+                {% for y in available_years %}
+                  <option value="{{ y }}"{% if academic_year == y %} selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bonuses List -->
+    <div class="card">
+      <div class="card-body">
+        {% if bonuses %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-dark">
+                <tr>
+                  <th><i class="fas fa-tag me-2"></i>Name</th>
+                  <th><i class="fas fa-book me-2"></i>Course</th>
+                  <th><i class="fas fa-university me-2"></i>University</th>
+                  <th><i class="fas fa-stream me-2"></i>Applies To</th>
+                  <th><i class="fas fa-star me-2"></i>Max Bonus</th>
+                  <th><i class="fas fa-calendar me-2"></i>Date</th>
+                  <th><i class="fas fa-calendar-alt me-2"></i>Academic Year</th>
+                  <th><i class="fas fa-cogs me-2"></i>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in bonuses %}
+                <tr>
+                  <td>
+                    <strong>{{ b.name }}</strong>
+                    {% if b.description %}
+                      <br><small class="text-muted">{{ b.description|truncatechars:50 }}</small>
+                    {% endif %}
+                  </td>
+                  <td>{{ b.course.name }}</td>
+                  <td>{{ b.course.university.name }}</td>
+                  <td>
+                    <span class="badge {% if b.applies_to == 'assignments' %}bg-info{% elif b.applies_to == 'mid' %}bg-primary{% else %}bg-success{% endif %}">
+                      {{ b.get_applies_to_display }}
+                    </span>
+                  </td>
+                  <td>{{ b.max_bonus }}</td>
+                  <td>{{ b.bonus_date }}</td>
+                  <td>{{ b.academic_year }}</td>
+                  <td>
+                    <div class="btn-group" role="group">
+                      <a href="{% url 'view_bonus' b.id %}" class="btn btn-sm btn-info" title="View">
+                        <i class="fas fa-eye"></i>
+                      </a>
+                      <a href="{% url 'edit_bonus' b.id %}" class="btn btn-sm btn-warning" title="Edit">
+                        <i class="fas fa-edit"></i>
+                      </a>
+                      <a href="{% url 'register_bonus_scores' %}?bonus={{ b.id }}&course={{ b.course.id }}&university={{ b.course.university.id }}&academic_year={{ b.academic_year }}" class="btn btn-sm btn-success" title="Register Scores">
+                        <i class="fas fa-plus"></i>
+                      </a>
+                      <a href="{% url 'delete_bonus' b.id %}" class="btn btn-sm btn-danger" title="Delete">
+                        <i class="fas fa-trash"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-5">
+            <i class="fas fa-gift fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No bonuses found</h5>
+            <p class="text-muted">Create your first bonus to get started.</p>
+            <a href="{% url 'create_bonus' %}" class="btn btn-primary">
+              <i class="fas fa-plus me-2"></i>Create Bonus
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">Create Bonus</h2>
+  <form method="post" class="card p-3 shadow-sm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-md-4">
+        {{ form.university.label_tag }}
+        {{ form.university }}
+        {{ form.university.errors }}
+      </div>
+      <div class="col-md-4">
+        {{ form.course.label_tag }}
+        {{ form.course }}
+        {{ form.course.errors }}
+      </div>
+      <div class="col-md-4">
+        {{ form.name.label_tag }}{{ form.name }}
+        {{ form.name.errors }}
+      </div>
+      <div class="col-md-6">
+        {{ form.applies_to.label_tag }}{{ form.applies_to }}
+        {{ form.applies_to.errors }}
+      </div>
+      <div class="col-md-6">
+        {{ form.max_bonus.label_tag }}{{ form.max_bonus }}
+        {{ form.max_bonus.errors }}
+      </div>
+      <div class="col-md-6">
+        {{ form.bonus_date.label_tag }}{{ form.bonus_date }}
+        {{ form.bonus_date.errors }}
+      </div>
+      <div class="col-md-6">
+        {{ form.academic_year.label_tag }}{{ form.academic_year }}
+        {{ form.academic_year.errors }}
+      </div>
+      <div class="col-12">
+        {{ form.description.label_tag }}{{ form.description }}
+        {{ form.description.errors }}
+      </div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Create Bonus</button>
+      <a class="btn btn-outline-secondary" href="{% url 'list_bonuses' %}">Back to Bonuses</a>
+    </div>
+  </form>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const uni = document.getElementById('id_university');
+      const course = document.getElementById('id_course');
+      function updateCourseDisabled() {
+        if (!uni || !course) return;
+        course.disabled = !uni.value;
+      }
+      updateCourseDisabled();
+      if (uni) {
+        uni.addEventListener('change', function() {
+          const params = new URLSearchParams(window.location.search);
+          if (this.value) {
+            params.set('university', this.value);
+          } else {
+            params.delete('university');
+          }
+          window.location.search = params.toString();
+        });
+      }
+    });
+  </script>
+</div>
+{% endblock %}

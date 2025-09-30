@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <body style="font-family: Arial, sans-serif; color:#222;">
+    <h2 style="margin:0 0 10px 0;">Transcript</h2>
+    <p style="margin:0 0 8px 0;">
+      <strong>Student:</strong> {{ student.full_name }} ({{ student.student_id }})<br>
+      <strong>Course:</strong> {{ course.name }}<br>
+      <strong>University:</strong> {{ course.university.name }}
+    </p>
+
+    <h3 style="margin:18px 0 8px 0;">Assignments & Quizzes</h3>
+    {% if assignment_rows %}
+      <table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse; border:1px solid #ddd;">
+        <thead>
+          <tr style="background:#f6f6f6;">
+            <th align="left">Name</th>
+            <th align="left">Date</th>
+            <th align="right">Total</th>
+            <th align="right">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in assignment_rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.date|date:'Y-m-d' }}</td>
+            <td align="right">{{ row.total }}</td>
+            <td align="right">{% if row.score != None %}{{ row.score }}{% else %}-{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="color:#666;">No assignments found.</p>
+    {% endif %}
+
+    <h3 style="margin:18px 0 8px 0;">Exams</h3>
+    {% if exam_rows %}
+      <table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse; border:1px solid #ddd;">
+        <thead>
+          <tr style="background:#f6f6f6;">
+            <th align="left">Name</th>
+            <th align="left">Type</th>
+            <th align="left">Date</th>
+            <th align="right">Total</th>
+            <th align="right">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in exam_rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.type|title }}</td>
+            <td>{{ row.date|date:'Y-m-d' }}</td>
+            <td align="right">{{ row.total }}</td>
+            <td align="right">{% if row.score != None %}{{ row.score }}{% else %}-{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="color:#666;">No exams found.</p>
+    {% endif %}
+
+    <p style="margin-top:18px; font-size:12px; color:#666;">This email was sent automatically by the Education Platform.</p>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="page-title fade-in-up">Edit Exam</h1>
+            <p class="page-subtitle fade-in-up">Edit exam: {{ exam.name }}</p>
+        </div>
+    </div>
+
+    <!-- Content Card -->
+    <div class="content-card fade-in-up">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Edit Exam Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.university.id_for_label }}" class="form-label">
+                                    <i class="fas fa-university me-2"></i>University
+                                </label>
+                                {{ form.university }}
+                                {% if form.university.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.university.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.course.id_for_label }}" class="form-label">
+                                    <i class="fas fa-book me-2"></i>Course
+                                </label>
+                                {{ form.course }}
+                                {% if form.course.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.course.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.exam_type.id_for_label }}" class="form-label">
+                                    <i class="fas fa-tasks me-2"></i>Exam Type
+                                </label>
+                                {{ form.exam_type }}
+                                {% if form.exam_type.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.exam_type.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.name.id_for_label }}" class="form-label">
+                                    <i class="fas fa-tag me-2"></i>Exam Name
+                                </label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.name.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.exam_date.id_for_label }}" class="form-label">
+                                    <i class="fas fa-calendar me-2"></i>Exam Date
+                                </label>
+                                {{ form.exam_date }}
+                                {% if form.exam_date.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.exam_date.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.total_marks.id_for_label }}" class="form-label">
+                                    <i class="fas fa-star me-2"></i>Total Marks
+                                </label>
+                                {{ form.total_marks }}
+                                {% if form.total_marks.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.total_marks.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.academic_year.id_for_label }}" class="form-label">
+                                    <i class="fas fa-calendar-alt me-2"></i>Academic Year
+                                </label>
+                                {{ form.academic_year }}
+                                {% if form.academic_year.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.academic_year.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            <i class="fas fa-align-left me-2"></i>Description
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger">
+                                {% for error in form.description.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <hr>
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-auto">
+                            <label class="form-label mb-1">Previous total marks</label>
+                            <input type="number" step="0.01" min="0.01" name="from_total" class="form-control" placeholder="e.g., 20">
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" name="rescale_now" class="btn btn-warning">
+                                <i class="fas fa-sync-alt me-1"></i> Rescale scores now
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'list_exams' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Exams
+                        </a>
+                        <div>
+                            <a href="{% url 'view_exam' exam.id %}" class="btn btn-info me-2">
+                                <i class="fas fa-eye me-2"></i>View Exam
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Update Exam
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const universitySelect = document.getElementById('{{ form.university.id_for_label }}');
+    const courseSelect = document.getElementById('{{ form.course.id_for_label }}');
+    
+    universitySelect.addEventListener('change', function() {
+        const universityId = this.value;
+        if (universityId) {
+            fetch(`/ajax/get-courses/?university_id=${universityId}`)
+                .then(response => response.json())
+                .then(data => {
+                    courseSelect.innerHTML = '<option value="">Select Course</option>';
+                    data.courses.forEach(course => {
+                        const option = document.createElement('option');
+                        option.value = course.id;
+                        option.textContent = course.name;
+                        courseSelect.appendChild(option);
+                    });
+                });
+        } else {
+            courseSelect.innerHTML = '<option value="">Select Course</option>';
+        }
+    });
+});
+</script>
+{% endblock %}

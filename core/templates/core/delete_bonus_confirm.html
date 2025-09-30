@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+  <div class="card">
+    <div class="card-body">
+      <h4 class="mb-3">Delete Bonus</h4>
+      <p>Are you sure you want to delete <strong>{{ bonus.name }}</strong> ({{ bonus.course.name }}, {{ bonus.academic_year }})?</p>
+      <form method="post">
+        {% csrf_token %}
+        <a href="{% url 'list_bonuses' %}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
