@@ -91,5 +91,11 @@ urlpatterns += [
     path('bonus/<int:bonus_id>/', views.view_bonus, name='view_bonus'),
     path('bonus/<int:bonus_id>/edit/', views.edit_bonus, name='edit_bonus'),
     path('bonus/<int:bonus_id>/delete/', views.delete_bonus, name='delete_bonus'),
+    # Backup URL
+    path('backup/', views.backup_data, name='backup_data'),
+    path('backup/students/', views.backup_students, name='backup_students'),
+    path('backup/students/import/', views.import_students_csv, name='import_students_csv'),
+    path('backup/import-zip/', views.import_backup_zip, name='import_backup_zip'),
+    path('finalize-course/', views.finalize_course, name='finalize_course'),
     
 ]

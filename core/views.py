@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib import messages
 from django.db.models import Q, Sum, F, Case, When, Value, FloatField, ExpressionWrapper
+from django.db import models
 from django.db.models.functions import Least, Greatest, Round
 from django.db import IntegrityError
 from django.urls import reverse_lazy
@@ -29,11 +30,16 @@ from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.template.loader import render_to_string
+from urllib.parse import quote
 import os
 import json
 import tempfile
 from datetime import datetime, timedelta
 import logging
+import requests
+import io
+import zipfile
+import csv
 
 from .models import (
     User, Profile, University, Course, Student, 
@@ -710,9 +716,9 @@ def list_students(request):
         students = students.filter(academic_year__icontains=academic_year)
     students = students.order_by('full_name')
 
-    # Build available academic years from filtered bonuses
-    available_years = bonuses.values_list('academic_year', flat=True).distinct()
-    available_years = sorted([y for y in available_years if y])
+    # Build available academic years from filtered students
+    academic_years_qs = students.values_list('academic_year', flat=True).distinct()
+    academic_years = sorted([y for y in academic_years_qs if y])
 
     # Build class names list for selected course (cascading behavior)
     class_names = []
@@ -748,7 +754,8 @@ def list_students(request):
         'type_choices': Student.TYPE_CHOICES,
         'student_id': student_id or '',
         'full_name': full_name or '',
-        'academic_year': academic_year or '',
+        'selected_academic_year': academic_year or '',
+        'academic_years': academic_years,
     })
 
 @login_required
@@ -986,12 +993,14 @@ def register_assignment_scores(request):
         university_id = request.GET.get('university')
         course_id = request.GET.get('course')
         class_name = request.GET.get('class_name')
+        academic_year = request.GET.get('academic_year')
         assignment_id = request.GET.get('assignment')
         user_courses = Course.objects.filter(created_by=request.user)
         assignments = Assignment.objects.filter(created_by=request.user)
         selected_university = None
         selected_course = None
         selected_class_name = None
+        selected_academic_year = None
         selected_assignment = None
         students = []
         scores = {}
@@ -1003,11 +1012,20 @@ def register_assignment_scores(request):
             if course_id:
                 selected_course = get_object_or_404(Course, pk=course_id, created_by=request.user)
                 assignments = assignments.filter(course=selected_course)
+            if academic_year:
+                selected_academic_year = academic_year
+                assignments = assignments.filter(academic_year=selected_academic_year)
             if class_name:
                 selected_class_name = class_name
             if assignment_id:
                 selected_assignment = get_object_or_404(Assignment, pk=assignment_id, created_by=request.user)
+                # If no academic year explicitly chosen, default to the assignment's academic year
+                if not selected_academic_year:
+                    selected_academic_year = selected_assignment.academic_year
+                # Always filter students to the selected course and academic year to ensure consistency
                 students = Student.objects.filter(course=selected_assignment.course)
+                if selected_academic_year:
+                    students = students.filter(academic_year=selected_academic_year)
                 if selected_class_name:
                     students = students.filter(class_name__iexact=selected_class_name)
                 if student_id:
@@ -1117,10 +1135,13 @@ def register_assignment_scores(request):
                     messages.error(request, error_msg)
                     return redirect(request.path)
         
-        # Get unique class names for the selected course
+        # Get unique class names and academic years for the selected course
         class_names = []
+        academic_years = []
         if selected_course:
-            class_names = Student.objects.filter(course=selected_course).values_list('class_name', flat=True).distinct()
+            base_students = Student.objects.filter(course=selected_course)
+            class_names = base_students.values_list('class_name', flat=True).distinct()
+            academic_years = base_students.values_list('academic_year', flat=True).distinct()
         
         return render(request, 'core/register_assignment_scores.html', {
             'universities': user_universities,
@@ -1129,8 +1150,10 @@ def register_assignment_scores(request):
             'selected_university': selected_university,
             'selected_course': selected_course,
             'selected_class_name': selected_class_name,
+            'selected_academic_year': selected_academic_year,
             'selected_assignment': selected_assignment,
             'class_names': class_names,
+            'academic_years': academic_years,
             'students': students,
             'scores': scores,
             'student_id': student_id or '',
@@ -1409,8 +1432,12 @@ def register_exam_scores(request):
                 selected_class_name = class_name
             if academic_year:
                 selected_academic_year = academic_year
+                exams = exams.filter(academic_year=selected_academic_year)
             if exam_id:
                 selected_exam = get_object_or_404(Exam, pk=exam_id, created_by=request.user)
+                # If academic year not chosen explicitly, adopt the exam's academic year
+                if not selected_academic_year:
+                    selected_academic_year = selected_exam.academic_year
                 students = Student.objects.filter(course=selected_exam.course)
                 if selected_class_name:
                     students = students.filter(class_name__iexact=selected_class_name)
@@ -1575,13 +1602,13 @@ def exam_scores_list(request, exam_id):
     if student_id:
         students = students.filter(student_id__icontains=student_id)
     
-    # Get submissions for this exam
+    # Get submissions for this exam (all submissions, not filtered by user)
     submissions = ExamSubmission.objects.filter(exam=exam).select_related('student')
     
     # Debug: Check all submissions for this exam regardless of user
     all_submissions = ExamSubmission.objects.filter(exam=exam)
     logger.info(f"All submissions for exam {exam_id}: {all_submissions.count()}")
-    logger.info(f"Submissions by current user: {submissions.count()}")
+    logger.info(f"Submissions found: {submissions.count()}")
     logger.info(f"Exam created by: {exam.created_by.username}")
     logger.info(f"Current user: {request.user.username}")
     
@@ -1591,6 +1618,9 @@ def exam_scores_list(request, exam_id):
         submission = submissions.filter(student=student).first()
         if submission:
             scores[str(student.student_id)] = submission
+            logger.info(f"Found submission for student {student.student_id}: {submission.marks_obtained}")
+        else:
+            logger.info(f"No submission found for student {student.student_id}")
     
     # Debug logging
     # Ensure alphabetical ordering
@@ -1610,6 +1640,737 @@ def exam_scores_list(request, exam_id):
         'student_id': student_id or '',
     })
 
+@login_required
+@safe_view
+def backup_data(request):
+    """Download a ZIP backup (natural keys) of all datasets owned by the current user."""
+    user = request.user
+
+    buf = io.BytesIO()
+    ts = timezone.now().strftime('%Y%m%d_%H%M%S')
+    base = f"backup_{ts}"
+    with zipfile.ZipFile(buf, mode='w', compression=zipfile.ZIP_DEFLATED) as zf:
+        # Universities
+        uni_rows = [
+            {
+                'name': u.name,
+                'address': u.address,
+                'description': u.description,
+            }
+            for u in University.objects.filter(created_by=user)
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['name','address','description']); w.writeheader(); [w.writerow(r) for r in uni_rows]
+        zf.writestr(f"{base}/universities/universities.csv", s.getvalue().encode('utf-8'))
+
+        # Courses
+        course_rows = [
+            {
+                'name': c.name,
+                'university': c.university.name if c.university else '',
+                'description': c.description,
+            }
+            for c in Course.objects.filter(created_by=user).select_related('university')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['name','university','description']); w.writeheader(); [w.writerow(r) for r in course_rows]
+        zf.writestr(f"{base}/courses/courses.csv", s.getvalue().encode('utf-8'))
+
+        # Students
+        student_rows = [
+            {
+                'student_id': st.student_id,
+                'full_name': st.full_name,
+                'class_name': st.class_name or '',
+                'shift': st.shift or '',
+                'type': st.type or '',
+                'university': st.university.name if st.university else '',
+                'course': st.course.name if st.course else '',
+                'academic_year': st.academic_year or '',
+            }
+            for st in Student.objects.filter(created_by=user).select_related('course','university')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['student_id','full_name','class_name','shift','type','university','course','academic_year']); w.writeheader(); [w.writerow(r) for r in student_rows]
+        zf.writestr(f"{base}/students/students.csv", s.getvalue().encode('utf-8'))
+
+        # Assignments
+        assignment_rows = [
+            {
+                'name': a.name,
+                'course': a.course.name if a.course else '',
+                'university': a.course.university.name if a.course and a.course.university else '',
+                'description': a.description or '',
+                'submission_date': a.submission_date.isoformat() if a.submission_date else '',
+                'total_marks': a.total_marks,
+                'academic_year': a.academic_year or '',
+            }
+            for a in Assignment.objects.filter(created_by=user).select_related('course','course__university')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['name','course','university','description','submission_date','total_marks','academic_year']); w.writeheader(); [w.writerow(r) for r in assignment_rows]
+        zf.writestr(f"{base}/assignments/assignments.csv", s.getvalue().encode('utf-8'))
+
+        # Assignment Submissions
+        a_sub_rows = [
+            {
+                'assignment': sub.assignment.name,
+                'course': sub.assignment.course.name if sub.assignment.course else '',
+                'student_id': sub.student.student_id,
+                'marks_obtained': sub.marks_obtained,
+            }
+            for sub in AssignmentSubmission.objects.filter(created_by=user).select_related('assignment','assignment__course','student')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['assignment','course','student_id','marks_obtained']); w.writeheader(); [w.writerow(r) for r in a_sub_rows]
+        zf.writestr(f"{base}/assignment_submissions/assignment_submissions.csv", s.getvalue().encode('utf-8'))
+
+        # Exams
+        exam_rows = [
+            {
+                'name': e.name,
+                'course': e.course.name if e.course else '',
+                'university': e.course.university.name if e.course and e.course.university else '',
+                'exam_type': e.exam_type,
+                'total_marks': e.total_marks,
+                'exam_date': e.exam_date.isoformat() if e.exam_date else '',
+                'academic_year': e.academic_year or '',
+            }
+            for e in Exam.objects.filter(created_by=user).select_related('course','course__university')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['name','course','university','exam_type','total_marks','exam_date','academic_year']); w.writeheader(); [w.writerow(r) for r in exam_rows]
+        zf.writestr(f"{base}/exams/exams.csv", s.getvalue().encode('utf-8'))
+
+        # Exam Submissions
+        e_sub_rows = [
+            {
+                'exam': sub.exam.name,
+                'course': sub.exam.course.name if sub.exam.course else '',
+                'student_id': sub.student.student_id,
+                'marks_obtained': sub.marks_obtained,
+            }
+            for sub in ExamSubmission.objects.filter(created_by=user).select_related('exam','exam__course','student')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['exam','course','student_id','marks_obtained']); w.writeheader(); [w.writerow(r) for r in e_sub_rows]
+        zf.writestr(f"{base}/exam_submissions/exam_submissions.csv", s.getvalue().encode('utf-8'))
+
+        # Bonuses
+        bonus_rows = [
+            {
+                'name': b.name,
+                'course': b.course.name if b.course else '',
+                'university': b.course.university.name if b.course and b.course.university else '',
+                'applies_to': b.applies_to,
+                'max_bonus': b.max_bonus,
+                'bonus_date': b.bonus_date.isoformat() if b.bonus_date else '',
+                'academic_year': b.academic_year or '',
+                'description': b.description or '',
+            }
+            for b in Bonus.objects.filter(created_by=user).select_related('course','course__university')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['name','course','university','applies_to','max_bonus','bonus_date','academic_year','description']); w.writeheader(); [w.writerow(r) for r in bonus_rows]
+        zf.writestr(f"{base}/bonuses/bonuses.csv", s.getvalue().encode('utf-8'))
+
+        # Bonus Submissions
+        b_sub_rows = [
+            {
+                'bonus': sub.bonus.name,
+                'course': sub.bonus.course.name if sub.bonus.course else '',
+                'student_id': sub.student.student_id,
+                'points': sub.points,
+            }
+            for sub in BonusSubmission.objects.filter(created_by=user).select_related('bonus','bonus__course','student')
+        ]
+        s = io.StringIO(); w = csv.DictWriter(s, fieldnames=['bonus','course','student_id','points']); w.writeheader(); [w.writerow(r) for r in b_sub_rows]
+        zf.writestr(f"{base}/bonus_submissions/bonus_submissions.csv", s.getvalue().encode('utf-8'))
+
+    buf.seek(0)
+    filename = f"edu_platform_backup_{ts}.zip"
+    resp = HttpResponse(buf.getvalue(), content_type='application/zip')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return resp
+
+@login_required
+@safe_view
+def import_students_csv(request):
+    """Import students from a CSV produced by backup_students().
+    Expected headers: student_id, full_name, class_name, shift, type, university, course, academic_year
+    """
+    if request.method == 'GET':
+        return render(request, 'core/import_students_csv.html')
+
+    file = request.FILES.get('file')
+    if not file:
+        messages.error(request, 'Please upload a CSV file.')
+        return redirect('import_students_csv')
+
+    # Parse CSV
+    try:
+        text_stream = io.TextIOWrapper(file.file, encoding='utf-8')
+        reader = csv.DictReader(text_stream)
+    except Exception:
+        messages.error(request, 'Invalid file format. Please upload a valid CSV.')
+        return redirect('import_students_csv')
+
+    created = 0
+    updated = 0
+    errors = 0
+    error_rows = []
+
+    for idx, row in enumerate(reader, start=2):
+        try:
+            sid = (row.get('student_id') or '').strip()
+            fullname = (row.get('full_name') or '').strip()
+            class_name = (row.get('class_name') or '').strip()
+            shift = (row.get('shift') or '').strip()
+            stype = (row.get('type') or '').strip()
+            uni_name = (row.get('university') or '').strip()
+            course_name = (row.get('course') or '').strip()
+            ay = (row.get('academic_year') or '').strip()
+
+            if not sid or not fullname or not course_name or not uni_name:
+                raise ValueError('Missing required fields (student_id, full_name, university, course).')
+
+            # Get or create University and Course for this user
+            uni, _ = University.objects.get_or_create(
+                name=uni_name,
+                created_by=request.user,
+                defaults={}
+            )
+            course, _ = Course.objects.get_or_create(
+                name=course_name,
+                university=uni,
+                created_by=request.user,
+                defaults={}
+            )
+
+            # Create/update Student
+            obj, was_created = Student.objects.update_or_create(
+                created_by=request.user,
+                student_id=sid,
+                course=course,
+                defaults={
+                    'full_name': fullname,
+                    'class_name': class_name or None,
+                    'shift': shift or None,
+                    'type': stype or None,
+                    'academic_year': ay or None,
+                }
+            )
+            if was_created:
+                created += 1
+            else:
+                updated += 1
+        except Exception as e:
+            errors += 1
+            error_rows.append({'row': idx, 'error': str(e)})
+
+    # Show result summary
+    if created:
+        messages.success(request, f'Created {created} students.')
+    if updated:
+        messages.info(request, f'Updated {updated} students.')
+    if errors:
+        messages.warning(request, f'{errors} rows had errors and were skipped.')
+
+    return render(request, 'core/import_students_csv.html', {
+        'created': created,
+        'updated': updated,
+        'errors': errors,
+        'error_rows': error_rows[:20],
+    })
+
+@login_required
+@safe_view
+def import_backup_zip(request):
+    """Import data from a ZIP produced by backup_data().
+    Currently imports students along with their university and course.
+    Other datasets in the ZIP are safely ignored.
+    """
+    if request.method == 'GET':
+        return render(request, 'core/import_backup_zip.html')
+
+    upload = request.FILES.get('file')
+    if not upload:
+        messages.error(request, 'Please upload a ZIP file.')
+        return redirect('import_backup_zip')
+
+    # Validate ZIP
+    try:
+        buf = io.BytesIO(upload.read())
+        with zipfile.ZipFile(buf) as zf:
+            # Locate dataset CSVs inside backup_YYYY.../<dataset>/<dataset>.csv
+            def find_path(dataset_name):
+                target = f"/{dataset_name}/{dataset_name}.csv"
+                for name in zf.namelist():
+                    lower = name.lower()
+                    if lower.endswith(target) and f"/{dataset_name}/" in lower:
+                        return name
+                return None
+
+            students_csv_path = find_path('students')
+            courses_csv_path = find_path('courses')
+            universities_csv_path = find_path('universities')
+            assignments_csv_path = find_path('assignments')
+            a_submissions_csv_path = find_path('assignment_submissions')
+            exams_csv_path = find_path('exams')
+            e_submissions_csv_path = find_path('exam_submissions')
+            bonuses_csv_path = find_path('bonuses')
+            b_submissions_csv_path = find_path('bonus_submissions')
+
+            created = 0
+            updated = 0
+            errors = 0
+            error_rows = []
+
+            if not students_csv_path:
+                messages.warning(request, 'No students.csv found in the uploaded backup. Nothing to import.')
+            else:
+                # Build lookup maps from IDs -> names using exported datasets
+                university_id_to_name = {}
+                if universities_csv_path:
+                    try:
+                        with zf.open(universities_csv_path, 'r') as f_uni:
+                            uni_reader = csv.DictReader(io.TextIOWrapper(f_uni, encoding='utf-8'))
+                            for uni_row in uni_reader:
+                                uid = (uni_row.get('id') or '').strip()
+                                uname = (uni_row.get('name') or '').strip()
+                                if uid:
+                                    university_id_to_name[uid] = uname
+                    except Exception as e:
+                        # Non-fatal; continue without map
+                        logger.info('universities.csv read issue: %s', e)
+
+                course_id_to_names = {}
+                if courses_csv_path:
+                    try:
+                        with zf.open(courses_csv_path, 'r') as f_course:
+                            course_reader = csv.DictReader(io.TextIOWrapper(f_course, encoding='utf-8'))
+                            for c_row in course_reader:
+                                cid = (c_row.get('id') or '').strip()
+                                cname = (c_row.get('name') or '').strip()
+                                uni_id = (c_row.get('university_id') or '').strip()
+                                uname = university_id_to_name.get(uni_id, '').strip()
+                                if cid:
+                                    course_id_to_names[cid] = (cname, uname)
+                    except Exception as e:
+                        logger.info('courses.csv read issue: %s', e)
+
+                # Import students
+                with zf.open(students_csv_path, 'r') as f:
+                    text_stream = io.TextIOWrapper(f, encoding='utf-8')
+                    reader = csv.DictReader(text_stream)
+                    headers = [h.lower() for h in (reader.fieldnames or [])]
+
+                    for idx, row in enumerate(reader, start=2):
+                        try:
+                            sid = (row.get('student_id') or '').strip()
+                            fullname = (row.get('full_name') or '').strip()
+                            class_name = (row.get('class_name') or '').strip()
+                            shift = (row.get('shift') or '').strip()
+                            stype = (row.get('type') or '').strip()
+                            ay = (row.get('academic_year') or '').strip()
+
+                            # Two formats supported:
+                            # 1) Human-friendly (from backup_students): has 'course' and 'university' names
+                            # 2) Raw values (from backup_data): has 'course_id' but not names
+                            if 'course' in headers or 'university' in headers:
+                                course_name = (row.get('course') or '').strip()
+                                uni_name = (row.get('university') or '').strip()
+                            else:
+                                course_id = (row.get('course_id') or '').strip()
+                                course_name, uni_name = course_id_to_names.get(course_id, ('', ''))
+
+                            if not sid or not fullname or not course_name or not uni_name:
+                                raise ValueError('Missing required student, course, or university fields.')
+
+                            uni, _ = University.objects.get_or_create(
+                                name=uni_name,
+                                created_by=request.user,
+                                defaults={}
+                            )
+                            course, _ = Course.objects.get_or_create(
+                                name=course_name,
+                                university=uni,
+                                created_by=request.user,
+                                defaults={}
+                            )
+
+                            _, was_created = Student.objects.update_or_create(
+                                created_by=request.user,
+                                student_id=sid,
+                                course=course,
+                                defaults={
+                                    'full_name': fullname,
+                                    'class_name': class_name or None,
+                                    'shift': shift or None,
+                                    'type': stype or None,
+                                    'academic_year': ay or None,
+                                    'university': uni,
+                                }
+                            )
+                            if was_created:
+                                created += 1
+                            else:
+                                updated += 1
+                        except Exception as e:
+                            errors += 1
+                            error_rows.append({'row': idx, 'error': str(e)})
+
+                # Import assignments
+                if assignments_csv_path:
+                    with zf.open(assignments_csv_path, 'r') as f_a:
+                        a_reader = csv.DictReader(io.TextIOWrapper(f_a, encoding='utf-8'))
+                        for row in a_reader:
+                            try:
+                                a_name = (row.get('name') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                uni_name = (row.get('university') or '').strip()
+                                submission_date = (row.get('submission_date') or '').strip()
+                                total_marks = row.get('total_marks')
+                                description = (row.get('description') or '').strip()
+                                ay = (row.get('academic_year') or '').strip()
+                                if not a_name or not course_name or not uni_name:
+                                    continue
+                                uni, _ = University.objects.get_or_create(name=uni_name, created_by=request.user, defaults={})
+                                course, _ = Course.objects.get_or_create(name=course_name, university=uni, created_by=request.user, defaults={})
+                                defaults = {
+                                    'description': description or '',
+                                    'submission_date': submission_date or None,
+                                    'total_marks': int(total_marks) if str(total_marks).isdigit() else 0,
+                                    'academic_year': ay or '',
+                                }
+                                Assignment.objects.update_or_create(
+                                    created_by=request.user,
+                                    name=a_name,
+                                    course=course,
+                                    defaults=defaults
+                                )
+                            except Exception as e:
+                                logger.info('Assignment import issue: %s', e)
+
+                # Import exams
+                if exams_csv_path:
+                    with zf.open(exams_csv_path, 'r') as f_e:
+                        e_reader = csv.DictReader(io.TextIOWrapper(f_e, encoding='utf-8'))
+                        for row in e_reader:
+                            try:
+                                e_name = (row.get('name') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                uni_name = (row.get('university') or '').strip()
+                                exam_type = (row.get('exam_type') or '').strip() or 'mid'
+                                total_marks = row.get('total_marks')
+                                exam_date = (row.get('exam_date') or '').strip()
+                                ay = (row.get('academic_year') or '').strip()
+                                if not e_name or not course_name or not uni_name:
+                                    continue
+                                uni, _ = University.objects.get_or_create(name=uni_name, created_by=request.user, defaults={})
+                                course, _ = Course.objects.get_or_create(name=course_name, university=uni, created_by=request.user, defaults={})
+                                defaults = {
+                                    'description': (row.get('description') or '').strip(),
+                                    'exam_type': exam_type,
+                                    'total_marks': int(total_marks) if str(total_marks).isdigit() else 0,
+                                    'exam_date': exam_date or None,
+                                    'academic_year': ay or '',
+                                }
+                                Exam.objects.update_or_create(
+                                    created_by=request.user,
+                                    name=e_name,
+                                    course=course,
+                                    defaults=defaults
+                                )
+                            except Exception as e:
+                                logger.info('Exam import issue: %s', e)
+
+                # Import bonuses
+                if bonuses_csv_path:
+                    with zf.open(bonuses_csv_path, 'r') as f_b:
+                        b_reader = csv.DictReader(io.TextIOWrapper(f_b, encoding='utf-8'))
+                        for row in b_reader:
+                            try:
+                                b_name = (row.get('name') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                uni_name = (row.get('university') or '').strip()
+                                applies_to = (row.get('applies_to') or '').strip() or 'assignments'
+                                max_bonus = row.get('max_bonus')
+                                bonus_date = (row.get('bonus_date') or '').strip()
+                                ay = (row.get('academic_year') or '').strip()
+                                description = (row.get('description') or '').strip()
+                                if not b_name or not course_name or not uni_name:
+                                    continue
+                                uni, _ = University.objects.get_or_create(name=uni_name, created_by=request.user, defaults={})
+                                course, _ = Course.objects.get_or_create(name=course_name, university=uni, created_by=request.user, defaults={})
+                                defaults = {
+                                    'applies_to': applies_to,
+                                    'max_bonus': int(max_bonus) if str(max_bonus).isdigit() else 10,
+                                    'bonus_date': bonus_date or None,
+                                    'academic_year': ay or '',
+                                    'description': description or '',
+                                }
+                                Bonus.objects.update_or_create(
+                                    created_by=request.user,
+                                    name=b_name,
+                                    course=course,
+                                    defaults=defaults
+                                )
+                            except Exception as e:
+                                logger.info('Bonus import issue: %s', e)
+
+                # Import assignment submissions
+                if a_submissions_csv_path:
+                    with zf.open(a_submissions_csv_path, 'r') as f_as:
+                        as_reader = csv.DictReader(io.TextIOWrapper(f_as, encoding='utf-8'))
+                        for row in as_reader:
+                            try:
+                                a_name = (row.get('assignment') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                sid = (row.get('student_id') or '').strip()
+                                if not a_name or not course_name or not sid:
+                                    continue
+                                # Resolve course/university via course name (unambiguous per user)
+                                course = Course.objects.filter(created_by=request.user, name=course_name).first()
+                                assignment = Assignment.objects.filter(created_by=request.user, course=course, name=a_name).first() if course else None
+                                student = Student.objects.filter(created_by=request.user, student_id=sid, course=course).first() if course else None
+                                if not (assignment and student):
+                                    continue
+                                AssignmentSubmission.objects.update_or_create(
+                                    created_by=request.user,
+                                    assignment=assignment,
+                                    student=student,
+                                    defaults={'marks_obtained': float(row.get('marks_obtained') or 0)}
+                                )
+                            except Exception as e:
+                                logger.info('Assignment submission import issue: %s', e)
+
+                # Import exam submissions
+                if e_submissions_csv_path:
+                    with zf.open(e_submissions_csv_path, 'r') as f_es:
+                        es_reader = csv.DictReader(io.TextIOWrapper(f_es, encoding='utf-8'))
+                        for row in es_reader:
+                            try:
+                                e_name = (row.get('exam') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                sid = (row.get('student_id') or '').strip()
+                                if not e_name or not course_name or not sid:
+                                    continue
+                                course = Course.objects.filter(created_by=request.user, name=course_name).first()
+                                exam = Exam.objects.filter(created_by=request.user, course=course, name=e_name).first() if course else None
+                                student = Student.objects.filter(created_by=request.user, student_id=sid, course=course).first() if course else None
+                                if not (exam and student):
+                                    continue
+                                ExamSubmission.objects.update_or_create(
+                                    created_by=request.user,
+                                    exam=exam,
+                                    student=student,
+                                    defaults={'marks_obtained': float(row.get('marks_obtained') or 0)}
+                                )
+                            except Exception as e:
+                                logger.info('Exam submission import issue: %s', e)
+
+                # Import bonus submissions
+                if b_submissions_csv_path:
+                    with zf.open(b_submissions_csv_path, 'r') as f_bs:
+                        bs_reader = csv.DictReader(io.TextIOWrapper(f_bs, encoding='utf-8'))
+                        for row in bs_reader:
+                            try:
+                                b_name = (row.get('bonus') or '').strip()
+                                course_name = (row.get('course') or '').strip()
+                                sid = (row.get('student_id') or '').strip()
+                                if not b_name or not course_name or not sid:
+                                    continue
+                                course = Course.objects.filter(created_by=request.user, name=course_name).first()
+                                bonus = Bonus.objects.filter(created_by=request.user, course=course, name=b_name).first() if course else None
+                                student = Student.objects.filter(created_by=request.user, student_id=sid, course=course).first() if course else None
+                                if not (bonus and student):
+                                    continue
+                                BonusSubmission.objects.update_or_create(
+                                    created_by=request.user,
+                                    bonus=bonus,
+                                    student=student,
+                                    defaults={'points': float(row.get('points') or 0)}
+                                )
+                            except Exception as e:
+                                logger.info('Bonus submission import issue: %s', e)
+
+    except zipfile.BadZipFile:
+        messages.error(request, 'Invalid ZIP file. Please upload a valid backup ZIP.')
+        return redirect('import_backup_zip')
+    except Exception as e:
+        messages.error(request, 'Failed to import backup. Please verify the file and try again.')
+        logger.exception('ZIP import failed: %s', e)
+        return redirect('import_backup_zip')
+
+    if 'students_csv_path' in locals():
+        if created:
+            messages.success(request, f'Created {created} students.')
+        if updated:
+            messages.info(request, f'Updated {updated} students.')
+        if errors:
+            messages.warning(request, f'{errors} rows had errors and were skipped.')
+
+    return render(request, 'core/import_backup_zip.html', {
+        'created': locals().get('created', 0),
+        'updated': locals().get('updated', 0),
+        'errors': locals().get('errors', 0),
+        'error_rows': locals().get('error_rows', [])[:20],
+    })
+
+@login_required
+@safe_view
+def finalize_course(request):
+    """Finalize a course for an academic year by exporting per-student final grades CSV.
+    Weights: assignments 30%, mid 30%, final 40%, bonus is added and final capped at 100.
+    """
+    user = request.user
+    universities = University.objects.filter(created_by=user)
+    courses = Course.objects.filter(created_by=user)
+
+    if request.method == 'GET':
+        # Optional pre-filtering for cascading selects
+        uni_id = request.GET.get('university')
+        if uni_id:
+            try:
+                courses = courses.filter(university_id=int(uni_id))
+            except (TypeError, ValueError):
+                pass
+        course_id = request.GET.get('course')
+        academic_year = request.GET.get('academic_year')
+        # Build academic years list from students in selected course
+        academic_years = []
+        if course_id:
+            academic_years = (Student.objects.filter(created_by=user, course_id=course_id)
+                              .values_list('academic_year', flat=True).distinct())
+        return render(request, 'core/finalize_course.html', {
+            'universities': universities,
+            'courses': courses,
+            'academic_years': academic_years,
+            'selected_university': int(uni_id) if uni_id and uni_id.isdigit() else None,
+            'selected_course': int(course_id) if course_id and course_id.isdigit() else None,
+            'selected_academic_year': academic_year or '',
+        })
+
+    # POST -> generate CSV
+    uni_id = request.POST.get('university')
+    course_id = request.POST.get('course')
+    academic_year = request.POST.get('academic_year')
+    try:
+        course = Course.objects.get(pk=int(course_id), created_by=user)
+    except (Course.DoesNotExist, TypeError, ValueError):
+        messages.error(request, 'Invalid course selection.')
+        return redirect('finalize_course')
+    if not academic_year:
+        messages.error(request, 'Please select an academic year.')
+        return redirect('finalize_course')
+
+    # Weights
+    w_assign = 0.30
+    w_mid = 0.30
+    w_final = 0.40
+
+    # Students in course/year
+    students = Student.objects.filter(created_by=user, course=course, academic_year=academic_year).order_by('full_name')
+
+    # Assignments for course/year
+    assignments = Assignment.objects.filter(created_by=user, course=course, academic_year=academic_year)
+    assign_total_marks = assignments.aggregate(total=models.Sum('total_marks'))['total'] or 0
+
+    # Mid and Final exams for course/year
+    exams = Exam.objects.filter(created_by=user, course=course, academic_year=academic_year)
+    mid_exams = exams.filter(exam_type='mid')
+    final_exams = exams.filter(exam_type='final')
+    mid_total_marks = mid_exams.aggregate(total=models.Sum('total_marks'))['total'] or 0
+    final_total_marks = final_exams.aggregate(total=models.Sum('total_marks'))['total'] or 0
+
+    # Build per-student rows
+    s = io.StringIO()
+    headers = ['student_id', 'full_name', 'assignments', 'mid_exam', 'final_exam', 'bonus', 'total']
+    writer = csv.DictWriter(s, fieldnames=headers)
+    writer.writeheader()
+
+    for st in students:
+        # Assignments obtained
+        assign_obtained = 0
+        if assign_total_marks > 0:
+            sub_qs = AssignmentSubmission.objects.filter(assignment__in=assignments, student=st)
+            # sum obtained per submission
+            assign_obtained = sub_qs.aggregate(total=models.Sum('marks_obtained'))['total'] or 0
+            assign_pct = (assign_obtained / assign_total_marks) * 100
+        else:
+            assign_pct = 0
+
+        # Mid exams obtained
+        if mid_total_marks > 0:
+            mid_obtained = (ExamSubmission.objects
+                            .filter(exam__in=mid_exams, student=st)
+                            .aggregate(total=models.Sum('marks_obtained'))['total'] or 0)
+            mid_pct = (mid_obtained / mid_total_marks) * 100
+        else:
+            mid_pct = 0
+
+        # Final exams obtained
+        if final_total_marks > 0:
+            final_obtained = (ExamSubmission.objects
+                              .filter(exam__in=final_exams, student=st)
+                              .aggregate(total=models.Sum('marks_obtained'))['total'] or 0)
+            final_pct = (final_obtained / final_total_marks) * 100
+        else:
+            final_pct = 0
+
+        # Bonus points (sum for course/year)
+        bonus_points = (BonusSubmission.objects
+                        .filter(bonus__course=course, bonus__academic_year=academic_year, student=st)
+                        .aggregate(total=models.Sum('points'))['total'] or 0)
+
+        # Weighted total
+        total_score = (assign_pct * w_assign) + (mid_pct * w_mid) + (final_pct * w_final) + bonus_points
+        if total_score > 100:
+            total_score = 100
+
+        writer.writerow({
+            'student_id': st.student_id,
+            'full_name': st.full_name,
+            'assignments': round(assign_pct * w_assign, 2),
+            'mid_exam': round(mid_pct * w_mid, 2),
+            'final_exam': round(final_pct * w_final, 2),
+            'bonus': round(bonus_points, 2),
+            'total': round(total_score, 2),
+        })
+
+    content = s.getvalue()
+    filename = f"final_{course.name}_{academic_year}_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    resp = HttpResponse(content, content_type='text/csv')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return resp
+@login_required
+@safe_view
+def backup_students(request):
+    """Download a simple CSV of students for quick sharing/backup."""
+    qs = (
+        Student.objects
+        .filter(created_by=request.user)
+        .select_related('course', 'course__university')
+        .order_by('full_name')
+    )
+
+    headers = [
+        'student_id', 'full_name', 'class_name', 'shift', 'type',
+        'university', 'course', 'academic_year'
+    ]
+    s = io.StringIO()
+    w = csv.DictWriter(s, fieldnames=headers)
+    w.writeheader()
+    for st in qs:
+        w.writerow({
+            'student_id': st.student_id,
+            'full_name': st.full_name,
+            'class_name': st.class_name or '',
+            'shift': st.shift or '',
+            'type': st.type or '',
+            'university': st.course.university.name if st.course and st.course.university else '',
+            'course': st.course.name if st.course else '',
+            'academic_year': st.academic_year or '',
+        })
+
+    content = s.getvalue()
+    filename = f"students_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    resp = HttpResponse(content, content_type='text/csv')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return resp
 @login_required
 def transcript_lookup(request):
     """Step 1: Enter Student ID -> list ALL matching student records so user can pick the exact one"""
@@ -1682,53 +2443,94 @@ def transcript_course_detail(request):
             'score': sub.marks_obtained if sub else None,
         })
 
-    # Handle email send
-    if request.method == 'POST' and request.POST.get('send_email'):
-        target_email = (request.POST.get('email') or '').strip()
-        if not target_email:
-            messages.error(request, 'Please enter a valid email address.')
-            return redirect(f"{reverse('transcript_course_detail')}?student_id={student_id}&course_id={course_id}")
-        subject = f"Transcript for {student.full_name} - {course.name}"
-        # Use per-user SMTP if profile Gmail + app password are provided; otherwise use default settings
-        profile_gmail = getattr(request.user, 'profile', None) and getattr(request.user.profile, 'gmail', '') or ''
-        profile_app_pw = getattr(request.user, 'profile', None) and getattr(request.user.profile, 'app_password', '') or ''
-        from_email = settings.DEFAULT_FROM_EMAIL
-        context = {
+    # Handle send via Email or WhatsApp
+    if request.method == 'POST' and (request.POST.get('send_email') or request.POST.get('send_transcript')):
+        method = (request.POST.get('method') or 'email').lower()
+        context_for_body = {
             'student': student,
             'course': course,
             'assignment_rows': assignment_rows,
             'exam_rows': exam_rows,
         }
-        html_body = render_to_string('core/email/transcript_course_email.html', context)
-        text_body = render_to_string('core/email/transcript_course_email.txt', context)
-        try:
-            reply_to_list = [profile_gmail] if profile_gmail else None
-            # Build a mail connection: per-user Gmail if provided, else default
-            if profile_gmail and profile_app_pw:
-                host = getattr(settings, 'EMAIL_HOST', 'smtp.gmail.com')
-                port = int(getattr(settings, 'EMAIL_PORT', 587))
-                use_tls = getattr(settings, 'EMAIL_USE_TLS', True)
-                connection = get_connection(
-                    backend='django.core.mail.backends.smtp.EmailBackend',
-                    host=host,
-                    port=port,
-                    username=profile_gmail,
-                    password=profile_app_pw,
-                    use_tls=use_tls,
-                )
-                effective_from = profile_gmail
-            else:
-                connection = get_connection()  # default from settings
-                effective_from = from_email
+        text_body = render_to_string('core/email/transcript_course_email.txt', context_for_body)
+        html_body = render_to_string('core/email/transcript_course_email.html', context_for_body)
 
-            msg = EmailMultiAlternatives(subject, text_body, effective_from, [target_email], reply_to=reply_to_list, connection=connection)
-            msg.attach_alternative(html_body, 'text/html')
-            msg.send()
-            messages.success(request, f'Email sent successfully to {target_email}.')
-        except Exception as e:
-            logger.error(f"Email send failed: {e}")
-            messages.error(request, f'Failed to send email: {e}')
-        return redirect(f"{reverse('transcript_course_detail')}?student_id={student_id}&course_id={course_id}")
+        if method == 'whatsapp':
+            phone = (request.POST.get('phone') or '').strip()
+            sender_phone = ''
+            if hasattr(request.user, 'profile') and getattr(request.user.profile, 'phone_number', None):
+                sender_phone = (request.user.profile.phone_number or '').strip()
+            if not phone:
+                messages.error(request, 'Please enter a valid WhatsApp number (international format).')
+                return render(request, 'core/transcript_course_detail.html', {
+                    'student': student,
+                    'course': course,
+                    'assignment_rows': assignment_rows,
+                    'exam_rows': exam_rows,
+                    'whatsapp_url': None,
+                })
+            if not sender_phone:
+                messages.error(request, 'Please add your phone number in your Profile to send via WhatsApp.')
+                return render(request, 'core/transcript_course_detail.html', {
+                    'student': student,
+                    'course': course,
+                    'assignment_rows': assignment_rows,
+                    'exam_rows': exam_rows,
+                    'whatsapp_url': None,
+                })
+            # Build WhatsApp deeplink for manual send (no API required)
+            normalized_recipient = ''.join(ch for ch in phone if ch.isdigit())
+            body_with_from = f"From: {sender_phone}\n\n" + text_body
+            wa_url = f"https://wa.me/{normalized_recipient}?text={quote(body_with_from)}"
+            messages.success(request, 'Click the button below to send via WhatsApp.')
+            return render(request, 'core/transcript_course_detail.html', {
+                'student': student,
+                'course': course,
+                'assignment_rows': assignment_rows,
+                'exam_rows': exam_rows,
+                'whatsapp_url': wa_url,
+            })
+        else:
+            target_email = (request.POST.get('email') or '').strip()
+            if not target_email:
+                messages.error(request, 'Please enter a valid email address.')
+                return render(request, 'core/transcript_course_detail.html', {
+                    'student': student,
+                    'course': course,
+                    'assignment_rows': assignment_rows,
+                    'exam_rows': exam_rows,
+                })
+            subject = f"Transcript for {student.full_name} - {course.name}"
+            profile_gmail = getattr(request.user, 'profile', None) and getattr(request.user.profile, 'gmail', '') or ''
+            profile_app_pw = getattr(request.user, 'profile', None) and getattr(request.user.profile, 'app_password', '') or ''
+            from_email = settings.DEFAULT_FROM_EMAIL
+            try:
+                reply_to_list = [profile_gmail] if profile_gmail else None
+                if profile_gmail and profile_app_pw:
+                    host = getattr(settings, 'EMAIL_HOST', 'smtp.gmail.com')
+                    port = int(getattr(settings, 'EMAIL_PORT', 587))
+                    use_tls = getattr(settings, 'EMAIL_USE_TLS', True)
+                    connection = get_connection(
+                        backend='django.core.mail.backends.smtp.EmailBackend',
+                        host=host,
+                        port=port,
+                        username=profile_gmail,
+                        password=profile_app_pw,
+                        use_tls=use_tls,
+                    )
+                    effective_from = profile_gmail
+                else:
+                    connection = get_connection()
+                    effective_from = from_email
+
+                msg = EmailMultiAlternatives(subject, text_body, effective_from, [target_email], reply_to=reply_to_list, connection=connection)
+                msg.attach_alternative(html_body, 'text/html')
+                msg.send()
+                messages.success(request, f'Sent successfully to {target_email}.')
+            except Exception as e:
+                logger.error(f"Email send failed: {e}")
+                messages.error(request, f'Failed to send: {e}')
+            return redirect(f"{reverse('transcript_course_detail')}?student_id={student_id}&course_id={course_id}")
 
     return render(request, 'core/transcript_course_detail.html', {
         'student': student,
@@ -2322,6 +3124,13 @@ def register_bonus_scores(request):
         except (Bonus.DoesNotExist, TypeError, ValueError):
             selected_bonus = None
 
+    # If a bonus is selected but no academic_year chosen, default to the bonus's academic year
+    if selected_bonus and not academic_year:
+        academic_year = selected_bonus.academic_year
+        if academic_year:
+            students = students.filter(academic_year=academic_year)
+            bonuses = bonuses.filter(academic_year=academic_year)
+
     if request.method == 'POST' and selected_bonus:
         updated = 0
         for student in students:
@@ -2469,9 +3278,9 @@ def delete_bonus(request, bonus_id):
 @login_required
 @safe_view
 def review_courses(request):
-    """Review courses page: filter students and analyze marks for a selected exam.
+    """Review courses page: filter students and analyze marks for exams, assignments, and quizzes.
 
-    Filters: university, course, class_name, academic_year, exam
+    Filters: university, course, class_name, academic_year, exam/assignment/quiz
     Analytics: highest and lowest scoring students, interval filtering, overall stats (count, mean, min, max)
     """
     # Base querysets scoped to user
@@ -2484,6 +3293,8 @@ def review_courses(request):
     class_name = request.GET.get('class_name')
     academic_year = request.GET.get('academic_year')
     exam_id = request.GET.get('exam')
+    assignment_id = request.GET.get('assignment')
+    analysis_type = request.GET.get('analysis_type', 'exam')  # exam, assignments_quizzes, overall
 
     # Optional analytics parameters
     try:
@@ -2527,6 +3338,16 @@ def review_courses(request):
         exams = exams.filter(academic_year=academic_year)
     exams = exams.order_by('-exam_date')
 
+    # Assignments list (filtered by selections) - used for both assignments and quizzes
+    assignments = Assignment.objects.filter(created_by=request.user)
+    if university_id:
+        assignments = assignments.filter(course__university_id=university_id)
+    if course_id:
+        assignments = assignments.filter(course_id=course_id)
+    if academic_year:
+        assignments = assignments.filter(academic_year=academic_year)
+    assignments = assignments.order_by('-submission_date')
+
     # Available years list derived from students in scope
     available_years = students.values_list('academic_year', flat=True).distinct()
     available_years = sorted([y for y in available_years if y])
@@ -2542,10 +3363,13 @@ def review_courses(request):
         ).exclude(class_name__exact='')
         class_names = list(class_names_qs)
 
-    # Selected exam and its submissions
+    # Selected exam/assignment and its submissions
     selected_exam = None
+    selected_assignment = None
     exam_subs = ExamSubmission.objects.none()
-    if exam_id:
+    assignment_subs = AssignmentSubmission.objects.none()
+    
+    if analysis_type == 'exam' and exam_id:
         try:
             selected_exam = exams.get(pk=int(exam_id))
         except (Exam.DoesNotExist, TypeError, ValueError):
@@ -2555,6 +3379,17 @@ def review_courses(request):
             exam=selected_exam,
             student__in=students
         ).select_related('student').order_by('-marks_obtained')
+    
+    elif analysis_type == 'assignments_quizzes' and assignment_id:
+        try:
+            selected_assignment = assignments.get(pk=int(assignment_id))
+        except (Assignment.DoesNotExist, TypeError, ValueError):
+            selected_assignment = None
+        if selected_assignment:
+            assignment_subs = AssignmentSubmission.objects.filter(
+                assignment=selected_assignment,
+                student__in=students
+            ).select_related('student').order_by('-marks_obtained')
 
     # Analytics
     top_students = []
@@ -2566,7 +3401,201 @@ def review_courses(request):
         'min': None,
         'max': None,
     }
-    if selected_exam:
+    
+    # Overall course analysis
+    overall_stats = {
+        'total_students': students.count(),
+        'total_assignments': 0,
+        'total_exams': 0,
+        'avg_assignment_score': None,
+        'avg_exam_score': None,
+        'overall_avg': None,
+    }
+    
+    if analysis_type == 'overall' and course_id:
+        # Calculate overall course statistics
+        course_assignments = assignments.filter(course_id=course_id)
+        course_exams = exams.filter(course_id=course_id)
+        
+        overall_stats['total_assignments'] = course_assignments.count()
+        overall_stats['total_exams'] = course_exams.count()
+        
+        # Calculate average scores per student, then average those student averages
+        from django.db.models import Avg, Count, Min, Max
+        
+        # Get all assignment submissions
+        all_assignment_subs = AssignmentSubmission.objects.filter(
+            assignment__in=course_assignments,
+            student__in=students
+        ).select_related('student')
+        
+        # Get all exam submissions  
+        all_exam_subs = ExamSubmission.objects.filter(
+            exam__in=course_exams,
+            student__in=students
+        ).select_related('student')
+        
+        # Calculate student-wise averages for assignments
+        student_assignment_averages = {}
+        for sub in all_assignment_subs:
+            student_id = sub.student.id
+            if student_id not in student_assignment_averages:
+                student_assignment_averages[student_id] = {'total': 0, 'count': 0}
+            student_assignment_averages[student_id]['total'] += sub.marks_obtained
+            student_assignment_averages[student_id]['count'] += 1
+        
+        # Calculate student-wise averages for exams
+        student_exam_averages = {}
+        for sub in all_exam_subs:
+            student_id = sub.student.id
+            if student_id not in student_exam_averages:
+                student_exam_averages[student_id] = {'total': 0, 'count': 0}
+            student_exam_averages[student_id]['total'] += sub.marks_obtained
+            student_exam_averages[student_id]['count'] += 1
+        
+        # Calculate average assignment score per student
+        assignment_student_averages = []
+        for student_id, data in student_assignment_averages.items():
+            if data['count'] > 0:
+                avg = data['total'] / data['count']
+                assignment_student_averages.append(avg)
+        
+        # Calculate average exam score per student
+        exam_student_averages = []
+        for student_id, data in student_exam_averages.items():
+            if data['count'] > 0:
+                avg = data['total'] / data['count']
+                exam_student_averages.append(avg)
+        
+        # Calculate overall averages
+        assignment_avg = sum(assignment_student_averages) / len(assignment_student_averages) if assignment_student_averages else None
+        exam_avg = sum(exam_student_averages) / len(exam_student_averages) if exam_student_averages else None
+        
+        overall_stats['avg_assignment_score'] = assignment_avg
+        overall_stats['avg_exam_score'] = exam_avg
+        
+        # Calculate weighted overall average
+        if assignment_avg is not None and exam_avg is not None:
+            # Simple average of the two student averages
+            overall_stats['overall_avg'] = (assignment_avg + exam_avg) / 2
+        elif assignment_avg is not None:
+            overall_stats['overall_avg'] = assignment_avg
+        elif exam_avg is not None:
+            overall_stats['overall_avg'] = exam_avg
+        else:
+            overall_stats['overall_avg'] = None
+        
+        # Calculate overall course student performance
+        # Get all submissions for the course
+        all_assignment_subs = AssignmentSubmission.objects.filter(
+            assignment__in=course_assignments,
+            student__in=students
+        ).select_related('student')
+        
+        all_exam_subs = ExamSubmission.objects.filter(
+            exam__in=course_exams,
+            student__in=students
+        ).select_related('student')
+        
+        # Calculate student-wise overall performance first
+        student_performance = {}
+        
+        # Process assignment submissions
+        for sub in all_assignment_subs:
+            student_id = sub.student.id
+            if student_id not in student_performance:
+                student_performance[student_id] = {
+                    'student': sub.student,
+                    'assignment_total': 0,
+                    'exam_total': 0,
+                    'total_marks': 0,
+                    'assignment_count': 0,
+                    'exam_count': 0,
+                    'total_count': 0,
+                    'scores': []
+                }
+            student_performance[student_id]['assignment_total'] += sub.marks_obtained
+            student_performance[student_id]['assignment_count'] += 1
+            student_performance[student_id]['total_marks'] += sub.marks_obtained
+            student_performance[student_id]['total_count'] += 1
+            student_performance[student_id]['scores'].append(sub.marks_obtained)
+        
+        # Process exam submissions
+        for sub in all_exam_subs:
+            student_id = sub.student.id
+            if student_id not in student_performance:
+                student_performance[student_id] = {
+                    'student': sub.student,
+                    'assignment_total': 0,
+                    'exam_total': 0,
+                    'total_marks': 0,
+                    'assignment_count': 0,
+                    'exam_count': 0,
+                    'total_count': 0,
+                    'scores': []
+                }
+            student_performance[student_id]['exam_total'] += sub.marks_obtained
+            student_performance[student_id]['exam_count'] += 1
+            student_performance[student_id]['total_marks'] += sub.marks_obtained
+            student_performance[student_id]['total_count'] += 1
+            student_performance[student_id]['scores'].append(sub.marks_obtained)
+        
+        if student_performance:
+            # Calculate overall statistics from student total marks (assignments + exams)
+            student_totals = []
+            for student_id, data in student_performance.items():
+                student_totals.append(data['total_marks'])
+            
+            if student_totals:
+                from django.db.models import Avg, Min, Max, Count
+                overall_mean = sum(student_totals) / len(student_totals)
+                overall_min = min(student_totals)
+                overall_max = max(student_totals)
+                
+                stats.update({
+                    'count': len(student_totals),
+                    'mean': overall_mean,
+                    'min': overall_min,
+                    'max': overall_max,
+                })
+            
+            # Calculate total marks and averages for each student
+            student_averages = []
+            for student_id, data in student_performance.items():
+                avg_score = data['total_marks'] / data['total_count'] if data['total_count'] > 0 else 0
+                student_averages.append({
+                    'student': data['student'],
+                    'average_score': avg_score,
+                    'total_marks': data['total_marks'],
+                    'assignment_total': data['assignment_total'],
+                    'exam_total': data['exam_total'],
+                    'assignment_count': data['assignment_count'],
+                    'exam_count': data['exam_count'],
+                    'submission_count': data['total_count']
+                })
+            
+            # Sort by average score
+            student_averages.sort(key=lambda x: x['average_score'], reverse=True)
+            
+            # Top and bottom students
+            top_students = student_averages[:max(top_n, 0)]
+            bottom_students = student_averages[-max(bottom_n, 0):] if bottom_n > 0 else []
+            bottom_students.reverse()  # Show lowest first
+            
+            # Interval students
+            interval_students = []
+            if min_score is not None or max_score is not None:
+                for student_data in student_averages:
+                    avg_score = student_data['average_score']
+                    if min_score is not None and avg_score < min_score:
+                        continue
+                    if max_score is not None and avg_score > max_score:
+                        continue
+                    interval_students.append(student_data)
+            else:
+                interval_students = student_averages
+    
+    if selected_exam and analysis_type == 'exam':
         from django.db.models import Avg, Min, Max, Count
         agg = exam_subs.aggregate(
             count=Count('id'),
@@ -2580,6 +3609,26 @@ def review_courses(request):
         bottom_students = list(exam_subs.order_by('marks_obtained')[:max(bottom_n, 0)])
         # Interval
         interval_qs = exam_subs
+        if min_score is not None:
+            interval_qs = interval_qs.filter(marks_obtained__gte=min_score)
+        if max_score is not None:
+            interval_qs = interval_qs.filter(marks_obtained__lte=max_score)
+        interval_students = list(interval_qs)
+    
+    elif selected_assignment and analysis_type == 'assignments_quizzes':
+        from django.db.models import Avg, Min, Max, Count
+        agg = assignment_subs.aggregate(
+            count=Count('id'),
+            mean=Avg('marks_obtained'),
+            min=Min('marks_obtained'),
+            max=Max('marks_obtained'),
+        )
+        stats.update(agg)
+        # Top/Bottom
+        top_students = list(assignment_subs[:max(top_n, 0)])
+        bottom_students = list(assignment_subs.order_by('marks_obtained')[:max(bottom_n, 0)])
+        # Interval
+        interval_qs = assignment_subs
         if min_score is not None:
             interval_qs = interval_qs.filter(marks_obtained__gte=min_score)
         if max_score is not None:
@@ -2599,6 +3648,10 @@ def review_courses(request):
         sel_exam = int(exam_id) if exam_id else None
     except (TypeError, ValueError):
         sel_exam = None
+    try:
+        sel_assignment = int(assignment_id) if assignment_id else None
+    except (TypeError, ValueError):
+        sel_assignment = None
 
     context = {
         'universities': user_universities,
@@ -2606,20 +3659,25 @@ def review_courses(request):
         'class_names': class_names,
         'available_years': available_years,
         'exams': exams,
+        'assignments': assignments,
+        'analysis_type': analysis_type,
         'selected_university': sel_uni,
         'selected_course': sel_course,
         'selected_class_name': class_name or '',
         'selected_academic_year': academic_year or '',
         'selected_exam': sel_exam,
+        'selected_assignment': sel_assignment,
         'students_count': students.count(),
         'top_students': top_students,
         'bottom_students': bottom_students,
         'interval_students': interval_students,
         'stats': stats,
+        'overall_stats': overall_stats,
         'top_n': top_n,
         'bottom_n': bottom_n,
         'min_score': min_score_raw or '',
         'max_score': max_score_raw or '',
         'selected_exam_obj': selected_exam,
+        'selected_assignment_obj': selected_assignment,
     }
     return render(request, 'core/review_courses.html', context)

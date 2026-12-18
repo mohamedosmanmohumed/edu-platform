@@ -75,3 +75,42 @@ class RequestLoggingMiddleware:
         response = self.get_response(request)
         logger.info(f"Response: {response.status_code} for {request.path}")
         return response 
+
+
+class ProfileCompletionMiddleware:
+    """Force users to complete their profile before accessing the app.
+
+    Required fields: first_name, last_name, phone_number, gmail.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            if request.user.is_authenticated:
+                # Allowed paths that should not be blocked
+                path = request.path
+                allowed_prefixes = (
+                    '/login/', '/logout/', '/signup/', '/password_', '/reset/',
+                    '/admin/', '/static/', '/media/',
+                    '/profile/', '/redirect-after-login/',
+                )
+                if not path.startswith(allowed_prefixes):
+                    profile = getattr(request.user, 'profile', None)
+                    if profile is not None:
+                        required_ok = all([
+                            bool((profile.first_name or '').strip()),
+                            bool((profile.last_name or '').strip()),
+                            bool((profile.phone_number or '').strip()),
+                            bool((profile.gmail or '').strip()),
+                        ])
+                        if not required_ok:
+                            from django.shortcuts import redirect
+                            from django.contrib import messages
+                            messages.warning(request, 'Please complete your profile before continuing.')
+                            return redirect('profile')
+        except Exception:
+            # Never block the request due to middleware error
+            pass
+
+        return self.get_response(request)

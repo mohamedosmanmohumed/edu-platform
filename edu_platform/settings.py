@@ -29,7 +29,7 @@ DEBUG = True
 # Allow local development hosts
 ALLOWED_HOSTS = [
     'localhost',
-    '127.0.0.1',
+    '0.0.0.0',
     '0.0.0.0',
     '*',
 ]
@@ -64,6 +64,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.ErrorHandlingMiddleware',
     'core.middleware.RequestLoggingMiddleware',
+    'core.middleware.ProfileCompletionMiddleware',
 ]
 
 ROOT_URLCONF = 'edu_platform.urls'

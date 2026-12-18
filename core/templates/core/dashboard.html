@@ -72,6 +72,28 @@
                     </div>
                 </div>
             </div>
+
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-database fa-3x" style="color: var(--accent);"></i>
+                        </div>
+                        <h5 class="card-title">Backup Data</h5>
+                        <p class="card-text">Download or import your data backup</p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'backup_data' %}" class="btn btn-primary">
+                                <i class="fas fa-download me-2"></i>Full Backup (ZIP)
+                            </a>
+                            <a href="{% url 'import_backup_zip' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-file-archive me-2"></i>Import Backup (ZIP)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
         </div>
     </div>
 

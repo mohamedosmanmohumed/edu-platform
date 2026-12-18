@@ -33,6 +33,15 @@
                 </select>
             </div>
             <div class="col-md-3">
+                <label for="academic_year" class="form-label">Academic Year</label>
+                <select name="academic_year" id="academic_year" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
+                    <option value="">All Years</option>
+                    {% for ay in academic_years %}
+                        <option value="{{ ay }}"{% if selected_academic_year == ay %} selected{% endif %}>{{ ay }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label for="assignment" class="form-label">Assignment</label>
                 <select name="assignment" id="assignment" class="form-select" onchange="this.form.submit()" {% if not selected_course %}disabled{% endif %}>
                     <option value="">Select Assignment</option>

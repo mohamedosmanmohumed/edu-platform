@@ -87,14 +87,30 @@
             {% csrf_token %}
             <input type="hidden" name="student_id" value="{{ student.student_id }}">
             <input type="hidden" name="course_id" value="{{ course.id }}">
-            <div class="col-md-6">
-              <label class="form-label">Enter student email</label>
-              <input type="email" name="email" class="form-control" placeholder="student@example.com" required>
+            <div class="col-md-3">
+              <label class="form-label">Delivery method</label>
+              <select name="method" class="form-select">
+                <option value="email">Email (Gmail)</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select>
             </div>
-            <div class="col-md-6 d-flex align-items-end">
-              <button type="submit" name="send_email" class="btn btn-primary">
+            <div class="col-md-5">
+              <label class="form-label">Recipient Email (for Email)</label>
+              <input type="email" name="email" class="form-control" placeholder="recipient@example.com">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">WhatsApp Number (for WhatsApp)</label>
+              <input type="text" name="phone" class="form-control" placeholder="e.g., 15551234567">
+            </div>
+            <div class="col-12 d-flex align-items-end mt-2">
+              <button type="submit" name="send_transcript" value="1" class="btn btn-primary">
                 <i class="fas fa-paper-plane me-1"></i> Send Transcript
               </button>
+              {% if whatsapp_url %}
+                <a href="{{ whatsapp_url }}" target="_blank" class="btn btn-success ms-2">
+                  <i class="fab fa-whatsapp me-1"></i> Open WhatsApp
+                </a>
+              {% endif %}
             </div>
           </form>
         </div>

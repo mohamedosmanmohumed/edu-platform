@@ -1,0 +1,421 @@
+/* Mobile-First Responsive Design for Edu Platform */
+
+/* Base Mobile Styles */
+@media (max-width: 991.98px) {
+    /* Mobile Header */
+    .mobile-header {
+        display: block !important;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        padding: 1rem;
+    }
+
+    /* Sidebar Mobile */
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease-in-out;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        z-index: 1040;
+        width: 280px;
+    }
+
+    .sidebar.show {
+        transform: translateX(0);
+    }
+
+    /* Main Content Mobile */
+    .main-content {
+        margin-left: 0 !important;
+        padding: 1rem;
+    }
+
+    /* Container Mobile */
+    .container {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    /* Cards Mobile */
+    .card {
+        margin-bottom: 1rem;
+        border-radius: 12px;
+    }
+
+    .card-header {
+        padding: 1rem;
+        font-size: 1rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    /* Forms Mobile */
+    .form-control, .form-select {
+        font-size: 16px; /* Prevents zoom on iOS */
+        padding: 0.75rem;
+        min-height: 44px; /* Touch-friendly */
+    }
+
+    .form-label {
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Buttons Mobile */
+    .btn {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        min-height: 44px; /* Touch-friendly */
+        border-radius: 8px;
+    }
+
+    .btn-sm {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+        min-height: 36px;
+    }
+
+    /* Tables Mobile */
+    .table-responsive {
+        border-radius: 12px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .table {
+        font-size: 0.875rem;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        padding: 0.75rem 0.5rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        padding: 0.75rem 0.5rem;
+        vertical-align: middle;
+    }
+
+    /* Hide less important columns on mobile */
+    .table .d-mobile-none {
+        display: none !important;
+    }
+
+    /* Progress bars mobile */
+    .progress {
+        height: 12px;
+        border-radius: 6px;
+    }
+
+    .progress-bar {
+        border-radius: 6px;
+    }
+
+    /* Badges mobile */
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.6rem;
+        border-radius: 6px;
+    }
+
+    /* Typography mobile */
+    .page-title {
+        font-size: 1.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .page-subtitle {
+        font-size: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Grid mobile */
+    .row {
+        margin-left: -0.5rem;
+        margin-right: -0.5rem;
+    }
+
+    .row > * {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    /* Navigation mobile */
+    .nav-link {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+
+    .nav-link i {
+        width: 18px;
+        margin-right: 0.5rem;
+        text-align: center;
+    }
+}
+
+/* Small Mobile (576px and below) */
+@media (max-width: 768px) {
+    .main-content {
+        padding: 0.75rem;
+    }
+
+    .container {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+
+    .page-title {
+        font-size: 1.5rem;
+    }
+
+    .page-subtitle {
+        font-size: 0.9rem;
+    }
+
+    /* Table improvements for small screens */
+    .table {
+        font-size: 0.8rem;
+    }
+
+    .table thead th {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.75rem;
+    }
+
+    .table tbody td {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.8rem;
+    }
+
+    /* Button improvements */
+    .btn {
+        padding: 0.6rem 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    /* Form improvements */
+    .form-control, .form-select {
+        padding: 0.6rem;
+        font-size: 16px;
+    }
+
+    /* Card improvements */
+    .card-header {
+        padding: 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .card-body {
+        padding: 0.75rem;
+    }
+
+    /* Badge improvements */
+    .badge {
+        font-size: 0.7rem;
+        padding: 0.3rem 0.5rem;
+    }
+}
+
+/* Extra Small Mobile (576px and below) */
+@media (max-width: 576px) {
+    .main-content {
+        padding: 0.5rem;
+    }
+
+    .container {
+        padding-left: 0.125rem;
+        padding-right: 0.125rem;
+    }
+
+    .page-title {
+        font-size: 1.25rem;
+    }
+
+    .page-subtitle {
+        font-size: 0.85rem;
+    }
+
+    /* Table improvements for very small screens */
+    .table {
+        font-size: 0.75rem;
+    }
+
+    .table thead th {
+        padding: 0.4rem 0.2rem;
+        font-size: 0.7rem;
+    }
+
+    .table tbody td {
+        padding: 0.4rem 0.2rem;
+        font-size: 0.75rem;
+    }
+
+    /* Hide less important columns on very small screens */
+    .table .d-xs-none {
+        display: none !important;
+    }
+
+    /* Button improvements */
+    .btn {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.8rem;
+        min-height: 40px;
+    }
+
+    /* Form improvements */
+    .form-control, .form-select {
+        padding: 0.5rem;
+        font-size: 16px;
+    }
+
+    /* Card improvements */
+    .card-header {
+        padding: 0.6rem;
+        font-size: 0.85rem;
+    }
+
+    .card-body {
+        padding: 0.6rem;
+    }
+
+    /* Badge improvements */
+    .badge {
+        font-size: 0.65rem;
+        padding: 0.25rem 0.4rem;
+    }
+
+    /* Stack buttons vertically on very small screens */
+    .btn-group-vertical .btn {
+        margin-bottom: 0.25rem;
+    }
+}
+
+/* Mobile-specific utilities */
+@media (max-width: 991.98px) {
+    .d-mobile-none {
+        display: none !important;
+    }
+    
+    .d-mobile-block {
+        display: block !important;
+    }
+    
+    .d-mobile-flex {
+        display: flex !important;
+    }
+    
+    .text-mobile-center {
+        text-align: center !important;
+    }
+    
+    .text-mobile-left {
+        text-align: left !important;
+    }
+    
+    .mb-mobile-2 {
+        margin-bottom: 0.5rem !important;
+    }
+    
+    .mb-mobile-3 {
+        margin-bottom: 1rem !important;
+    }
+    
+    .p-mobile-1 {
+        padding: 0.25rem !important;
+    }
+    
+    .p-mobile-2 {
+        padding: 0.5rem !important;
+    }
+    
+    .w-mobile-100 {
+        width: 100% !important;
+    }
+    
+    .flex-mobile-column {
+        flex-direction: column !important;
+    }
+    
+    .gap-mobile-2 {
+        gap: 0.5rem !important;
+    }
+}
+
+/* Touch-friendly improvements */
+@media (hover: none) and (pointer: coarse) {
+    /* Increase touch targets */
+    .btn, .nav-link, .form-control, .form-select {
+        min-height: 44px;
+    }
+    
+    /* Remove hover effects on touch devices */
+    .btn:hover, .nav-link:hover, .card:hover {
+        transform: none;
+        box-shadow: inherit;
+    }
+    
+    /* Improve touch scrolling */
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+}
+
+/* High DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .badge, .btn, .form-control, .form-select {
+        border-width: 0.5px;
+    }
+}
+
+/* Landscape mobile */
+@media (max-width: 991.98px) and (orientation: landscape) {
+    .mobile-header {
+        padding: 0.5rem 1rem;
+    }
+    
+    .main-content {
+        padding: 0.5rem;
+    }
+    
+    .page-title {
+        font-size: 1.5rem;
+    }
+}
+
+/* Print styles */
+@media print {
+    .mobile-header,
+    .sidebar,
+    .btn,
+    .card-header {
+        display: none !important;
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    
+    .table {
+        font-size: 12px;
+    }
+    
+    .page-title {
+        font-size: 18px;
+    }
+}
+
